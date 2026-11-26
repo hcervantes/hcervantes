@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Interactive sorting algorithm demonstrations: bubble, insertion, selection, merge, and quicksort, visualized step by step." />
+<title>Sorting Algorithms | Interactive Demonstrations</title>
+<style>
+  :root {
+    --bg: #0b1220; --surface: #111a2e; --card: #16213b; --line: #24334f;
+    --text: #e8edf6; --muted: #9fb0c9; --accent: #4da3ff; --accent2: #7c5cff;
+    --good: #3ecf8e; --bad: #ff6b6b;
+    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    color: var(--text); background: var(--bg);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { line-height: 1.6; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  a.home { color: var(--muted); text-decoration: none; }
+  a.home:hover, a.back:hover { color: var(--accent); }
+
+  header.nav { position: sticky; top: 0; z-index: 10; background: rgba(11,18,32,.9); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .nav-inner { display:flex; align-items:center; justify-content:space-between; padding: 14px 24px; max-width:1080px; margin:0 auto; }
+  .logo { font-weight: 800; font-size: 1.02rem; }
+  .logo span { color: var(--accent); }
+
+  .hero { padding: 56px 0 8px; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; }
+  h1 .accent { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { color: var(--muted); margin-top: 10px; max-width: 70ch; }
+
+  section { padding: 26px 0 40px; }
+  h2 { font-size: 1.2rem; margin-bottom: 14px; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 20px 0 6px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: .78rem; color: var(--muted); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+  select, input[type=range] { background: var(--card); border: 1px solid var(--line); color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: .95rem; min-width: 170px; }
+  input[type=range] { min-width: 140px; padding: 0; height: 40px; accent-color: var(--accent); }
+  .btn { padding: 10px 18px; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; cursor: pointer; font-size: .95rem; font-weight: 600; transition: border-color .2s, transform .15s, box-shadow .2s; }
+  .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .btn.primary { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: none; color: #fff; }
+  .btn.primary:hover { box-shadow: 0 8px 24px rgba(77,163,255,.35); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn.stop { border-color: var(--bad); color: var(--bad); }
+
+  .stats { display: flex; gap: 22px; flex-wrap: wrap; margin: 12px 0 18px; color: var(--muted); font-size: .92rem; }
+  .stats b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:.82rem; color: var(--muted); margin-bottom:12px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align: middle; }
+
+  #stage { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 12px 10px; min-height: 300px; position: relative; }
+  #bars { display: flex; align-items: flex-end; gap: 2px; height: 280px; padding: 0 4px; }
+  .bar { flex: 1; border-radius: 3px 3px 0 0; transition: background .12s; min-width: 3px; }
+  .done-flag { position: absolute; top: 10px; right: 14px; font-size: .8rem; color: var(--good); font-weight: 700; display: none; }
+
+  .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card h3 { font-size: 1rem; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: .9rem; }
+  .card code { background: #0d1526; padding: 2px 6px; border-radius: 5px; font-size: .82rem; color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; }
+  tr.sel-row { background: rgba(77,163,255,.12); }
+  tr.sel-row td { color: var(--text); }
+  .pill { font-size: .72rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+  .pill.y { background: rgba(62,207,142,.18); color: var(--good); }
+  .pill.n { background: rgba(255,107,107,.18); color: var(--bad); }
+
+  footer { border-top: 1px solid var(--line); padding: 26px 0; color: var(--muted); font-size: .85rem; text-align: center; margin-top: 30px; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <div class="logo">Sorting<span> Demos</span></div>
+    <a class="home" href="index.html">&larr; Back to hcervantes.com</a>
+  </div>
+</header>
+
+<div class="hero wrap">
+  <h1>How do sorting algorithms <span class="accent">actually work?</span></h1>
+  <p class="lede">Pick an algorithm, set the size and speed, and watch it run step by step. Each colored bar is a number; watch comparisons (blue), swaps (red flash), and sorted elements (green) play out in real time. Built for National University CSC coursework &mdash; Week 5: Data Structures &amp; Sorting Algorithms.</p>
+</div>
+
+<section class="wrap">
+  <h2>Try it</h2>
+  <div class="controls">
+    <div class="field">
+      <label for="algo">Algorithm</label>
+      <select id="algo">
+        <option value="bubble">Bubble Sort</option>
+        <option value="insertion" selected>Insertion Sort</option>
+        <option value="selection">Selection Sort</option>
+        <option value="merge">Merge Sort</option>
+        <option value="quick">Quicksort</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="size">Array size: <span id="sizeVal">40</span></label>
+      <input type="range" id="size" min="8" max="120" value="40" />
+    </div>
+    <div class="field">
+      <label for="speed">Speed</label>
+      <input type="range" id="speed" min="1" max="100" value="60" />
+    </div>
+    <button class="btn" id="shuffle">Shuffle</button>
+    <button class="btn primary" id="run">▶ Run</button>
+    <button class="btn stop" id="stop" disabled>■ Stop</button>
+  </div>
+
+  <div class="stats">
+    <span>Comparisons: <b id="cmp">0</b></span>
+    <span>Writes: <b id="wr">0</b></span>
+    <span>Status: <b id="status">Ready</b></span>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:#33456e"></span>Unsorted</span>
+    <span><span class="dot" style="background:var(--accent)"></span>Comparing</span>
+    <span><span class="dot" style="background:var(--bad)"></span>Swapping / writing</span>
+    <span><span class="dot" style="background:var(--good)"></span>Sorted</span>
+  </div>
+
+  <div id="stage">
+    <div class="done-flag" id="done">&#10003; Sorted!</div>
+    <div id="bars"></div>
+  </div>
+
+  <div class="info-grid">
+    <div class="card" id="algoCard">
+      <h3 id="algoTitle">Insertion Sort</h3>
+      <p id="algoDesc"></p>
+      <p style="margin-top:10px;"><code id="algoBig"></code></p>
+    </div>
+    <div class="card">
+      <h3>Timed run (no animation)</h3>
+      <p>Race all five algorithms on the same data and see the complexity differences:</p>
+      <p style="margin:12px 0;"><button class="btn" id="race">🏁 Race all</button></p>
+      <table id="raceTable">
+        <thead><tr><th>Algorithm</th><th>Time (ms)</th><th>Comparisons</th><th>Writes</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Algorithm reference</h2>
+  <table>
+    <thead>
+      <tr><th>Algorithm</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th><th>Stable</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr data-algo="bubble"><td><b>Bubble Sort</b></td><td>O(n)</td><td>O(n&sup2;)</td><td>O(n&sup2;)</td><td>O(1)</td><td><span class="pill y">YES</span></td><td>Swaps adjacent pairs; large values "bubble" to the end.</td></tr>
+      <tr data-algo="insertion"><td><b>Insertion Sort</b></td><td>O(n)</td><td>O(n&sup2;)</td><td>O(n&sup2;)</td><td>O(1)</td><td><span class="pill y">YES</span></td><td>Builds a sorted prefix one element at a time; great for small/nearly-sorted arrays.</td></tr>
+      <tr data-algo="selection"><td><b>Selection Sort</b></td><td>O(n&sup2;)</td><td>O(n&sup2;)</td><td>O(n&sup2;)</td><td>O(1)</td><td><span class="pill n">NO</span></td><td>Finds the minimum each pass and places it; always n&sup2;/2 comparisons, few writes.</td></tr>
+      <tr data-algo="merge"><td><b>Merge Sort</b></td><td>O(n log n)</td><td>O(n log n)</td><td>O(n log n)</td><td>O(n)</td><td><span class="pill y">YES</span></td><td>Divide and conquer; guaranteed performance, needs scratch space.</td></tr>
+      <tr data-algo="quick"><td><b>Quicksort</b></td><td>O(n log n)</td><td>O(n log n)</td><td>O(n&sup2;)</td><td>O(log n)</td><td><span class="pill n">NO</span></td><td>Partition in place; fastest in practice, worst case on bad pivots.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  &copy; <span id="year"></span> Hector M. Cervantes &middot; <a href="index.html">hcervantes.com</a> &middot; An interactive computer-science teaching demo
+</footer>
+
+<script>
+"use strict";
+
+/* ---------- element handles ---------- */
+const barsEl = document.getElementById("bars");
+const algoEl = document.getElementById("algo");
+const sizeEl = document.getElementById("size"), sizeValEl = document.getElementById("sizeVal");
+const speedEl = document.getElementById("speed");
+const runBtn = document.getElementById("run"), stopBtn = document.getElementById("stop"), shuffleBtn = document.getElementById("shuffle"), raceBtn = document.getElementById("race");
+const cmpEl = document.getElementById("cmp"), wrEl = document.getElementById("wr"), statusEl = document.getElementById("status"), doneEl = document.getElementById("done");
+const algoDesc = document.getElementById("algoDesc"), algoBig = document.getElementById("algoBig"), algoTitle = document.getElementById("algoTitle");
+
+const INFO = {
+  bubble:    { name: "Bubble Sort",    big: "Best O(n) &middot; Average O(n&sup2;) &middot; Worst O(n&sup2;) &middot; Space O(1) &middot; Stable",
+               desc: "Repeatedly walks the array swapping adjacent elements that are out of order. After each pass, the largest remaining element sits at the end. Simple, but quadratic on average." },
+  insertion: { name: "Insertion Sort", big: "Best O(n) &middot; Average O(n&sup2;) &middot; Worst O(n&sup2;) &middot; Space O(1) &middot; Stable",
+               desc: "Treats the left side of the array as a sorted prefix and inserts each new element where it belongs, shifting larger values right. Excellent on small or nearly sorted data, which is why real libraries use it for tiny runs." },
+  selection: { name: "Selection Sort", big: "Best O(n&sup2;) &middot; Average O(n&sup2;) &middot; Worst O(n&sup2;) &middot; Space O(1) &middot; Not stable",
+               desc: "Each pass scans the unsorted region for its minimum and swaps it into place. Compare-heavy, write-light; does at most n-1 swaps." },
+  merge:     { name: "Merge Sort",     big: "Best O(n log n) &middot; Average O(n log n) &middot; Worst O(n log n) &middot; Space O(n) &middot; Stable",
+               desc: "Divide and conquer: recursively splits the array in half, sorts each half, then merges the sorted halves. Predictable O(n log n) no matter the input, at the cost of O(n) extra space." },
+  quick:     { name: "Quicksort",      big: "Best O(n log n) &middot; Average O(n log n) &middot; Worst O(n&sup2;) &middot; Space O(log n) &middot; Not stable",
+               desc: "Picks a pivot and partitions the array so smaller values go left and larger go right, then recurses on both sides. Usually the fastest in-memory sort in practice." },
+};
+
+const COLORS = { base: "#33456e", key: "#4da3ff", swap: "#ff6b6b", done: "#3ecf8e" };
+
+/* ---------- state ---------- */
+let values = [], barEls = [], running = false, abort = false;
+let comparisons = 0, writes = 0;
+
+function randomValues(n) {
+  const arr = [];
+  for (let i = 0; i < n; i++) arr.push(5 + Math.floor(Math.random() * 95));
+  return arr;
+}
+
+function renderBars(vals) {
+  barsEl.innerHTML = "";
+  barEls = vals.map(v => {
+    const d = document.createElement("div");
+    d.className = "bar";
+    d.style.height = v + "%";
+    d.style.background = COLORS.base;
+    barsEl.appendChild(d);
+    return d;
+  });
+}
+
+function paint(map, swaps) {
+  for (let i = 0; i < barEls.length; i++) {
+    barEls[i].style.height = values[i] + "%";
+    barEls[i].style.background = map && map[i] ? map[i] : COLORS.base;
+  }
+  if (swaps) for (const i of swaps) if (barEls[i]) barEls[i].style.background = COLORS.swap;
+}
+
+function resetStats() {
+  comparisons = 0; writes = 0;
+  cmpEl.textContent = "0"; wrEl.textContent = "0";
+  doneEl.style.display = "none";
+}
+
+function syncStats() {
+  cmpEl.textContent = comparisons.toLocaleString();
+  wrEl.textContent = writes.toLocaleString();
+}
+
+function delay() {
+  const t = 160 - (parseInt(speedEl.value, 10) * 1.55); // 100 -> ~5ms, 1 -> ~155ms
+  return new Promise(r => setTimeout(r, Math.max(t, 2)));
+}
+
+function getStatusColor() { return { keys: new Map(), swaps: [] }; }
+
+/* ---------- animated algorithms ---------- */
+async function bubble(a) {
+  const n = a.length;
+  for (let i = 0; i < n - 1 && !abort; i++) {
+    let swapped = false;
+    for (let j = 0; j < n - 1 - i && !abort; j++) {
+      comparisons++;
+      const m = new Map([[j, COLORS.key], [j + 1, COLORS.key]]);
+      for (let k = n - i; k < n; k++) m.set(k, COLORS.done);
+      if (a[j] > a[j + 1]) {
+        [a[j], a[j + 1]] = [a[j + 1], a[j]];
+        writes += 2; swapped = true;
+        paint(m, [j, j + 1]);
+      } else paint(m);
+      syncStats(); await delay();
+    }
+    barEls[n - 1 - i].style.background = COLORS.done;
+    if (!swapped) break;
+  }
+  if (!abort) markAllDone();
+}
+
+async function insertion(a) {
+  const n = a.length;
+  barEls[0].style.background = COLORS.done;
+  for (let i = 1; i < n && !abort; i++) {
+    const key = a[i];
+    let j = i - 1;
+    const m = new Map([[i, COLORS.key]]);
+    for (let k = 0; k < i; k++) m.set(k, COLORS.done);
+    while (j >= 0 && a[j] > key && !abort) {
+      comparisons++;
+      a[j + 1] = a[j]; writes++;
+      m.set(j, COLORS.key); paint(m, [j + 1]);
+      syncStats(); await delay();
+      j--;
+    }
+    if (j >= 0) comparisons++;
+    a[j + 1] = key; writes++;
+    values = a;
+    const m2 = new Map();
+    for (let k = 0; k <= i; k++) m2.set(k, COLORS.done);
+    paint(m2);
+    syncStats(); await delay();
+  }
+  if (!abort) markAllDone();
+}
+
+async function selection(a) {
+  const n = a.length;
+  for (let i = 0; i < n - 1 && !abort; i++) {
+    let min = i;
+    for (let j = i + 1; j < n && !abort; j++) {
+      comparisons++;
+      if (a[j] < a[min]) min = j;
+      const m = new Map([[j, COLORS.key]]);
+      for (let k = 0; k < i; k++) m.set(k, COLORS.done);
+      m.set(min, COLORS.swap);
+      paint(m);
+      syncStats(); await delay();
+    }
+    if (min !== i) { [a[i], a[min]] = [a[min], a[i]]; writes += 2; }
+    const m = new Map();
+    for (let k = 0; k <= i; k++) m.set(k, COLORS.done);
+    paint(m, min !== i ? [i] : []);
+    syncStats(); await delay();
+  }
+  if (!abort) markAllDone();
+}
+
+async function merge(a) {
+  const aux = a.slice();
+  async function msort(lo, hi) {
+    if (hi - lo < 2 || abort) return;
+    const mid = (lo + hi) >> 1;
+    await msort(lo, mid);
+    await msort(mid, hi);
+    let i = lo, j = mid;
+    for (let k = lo; k < hi && !abort; k++) {
+      if (i < mid && (j >= hi || a[i] <= a[j])) { aux[k] = a[i]; i++; }
+      else { aux[k] = a[j]; j++; }
+      comparisons++; writes++;
+      a[k] = aux[k];
+      const m = new Map();
+      for (let x = 0; x < lo; x++) m.set(x, COLORS.done);
+      m.set(k, COLORS.key);
+      paint(m, [k]);
+      syncStats(); await delay();
+    }
+    for (let k = lo; k < hi; k++) a[k] = aux[k];
+  }
+  await msort(0, a.length);
+  if (!abort) markAllDone();
+}
+
+async function quick(a) {
+  async function qsort(lo, hi) {
+    if (lo >= hi || abort) {
+      if (!abort && lo === hi) barEls[lo].style.background = COLORS.done;
+      return;
+    }
+    const mid = (lo + hi) >> 1;
+    // median-of-three pivot
+    if (a[mid] < a[lo]) { [a[lo], a[mid]] = [a[mid], a[lo]]; writes += 2; }
+    if (a[hi] < a[lo]) { [a[lo], a[hi]] = [a[hi], a[lo]]; writes += 2; }
+    if (a[hi] < a[mid]) { [a[mid], a[hi]] = [a[hi], a[mid]]; writes += 2; }
+    comparisons += 3;
+    [a[mid], a[hi - 1 < lo ? hi : hi - 1]] = [a[hi - 1 < lo ? hi : hi - 1], a[mid]];
+    const pivot = a[hi];
+    const m = new Map([[hi, COLORS.swap]]);
+    paint(m, [hi]); await delay();
+    let i = lo;
+    for (let j = lo; j < hi && !abort; j++) {
+      comparisons++;
+      if (a[j] < pivot) {
+        if (i !== j) { [a[i], a[j]] = [a[j], a[i]]; writes += 2; }
+        i++;
+        paint(new Map([[hi, COLORS.swap], [j, COLORS.key]]), i - 1 !== j ? [i - 1, j] : [i - 1]);
+      } else {
+        paint(new Map([[hi, COLORS.swap], [j, COLORS.key]]));
+      }
+      syncStats(); await delay();
+    }
+    [a[i], a[hi]] = [a[hi], a[i]]; writes += 2;
+    paint(new Map([[i, COLORS.done]]));
+    syncStats(); await delay();
+    await qsort(lo, i - 1);
+    await qsort(i + 1, hi);
+    paint(null);
+  }
+  await qsort(0, a.length - 1);
+  if (!abort) markAllDone();
+}
+
+function markAllDone() {
+  paint(new Map(values.map((_, i) => [i, COLORS.done])));
+  doneEl.style.display = "block";
+  statusEl.textContent = "Sorted ✓";
+  running = false; runBtn.disabled = false; stopBtn.disabled = true;
+}
+
+const ALGOS = { bubble, insertion, selection, merge, quick };
+
+/* ---------- pure (timed) versions for the race ---------- */
+function pureBubble(a) { const x = a.slice(); let c = 0, w = 0;
+  for (let i = 0; i < x.length - 1; i++) { let s = false;
+    for (let j = 0; j < x.length - 1 - i; j++) { c++; if (x[j] > x[j+1]) { [x[j], x[j+1]] = [x[j+1], x[j]]; w += 2; s = true; } }
+    if (!s) break; }
+  return { c, w }; }
+
+function pureInsertion(a) { const x = a.slice(); let c = 0, w = 0;
+  for (let i = 1; i < x.length; i++) { const k = x[i]; let j = i - 1;
+    while (j >= 0 && x[j] > k) { c++; x[j+1] = x[j]; w++; j--; }
+    if (j >= 0) c++; x[j+1] = k; w++; }
+  return { c, w }; }
+
+function pureSelection(a) { const x = a.slice(); let c = 0, w = 0;
+  for (let i = 0; i < x.length - 1; i++) { let m = i;
+    for (let j = i + 1; j < x.length; j++) { c++; if (x[j] < x[m]) m = j; }
+    if (m !== i) { [x[i], x[m]] = [x[m], x[i]]; w += 2; } }
+  return { c, w }; }
+
+function pureMerge(a) { const x = a.slice(), aux = x.slice(); let c = 0, w = 0;
+  (function ms(lo, hi) {
+    if (hi - lo < 2) return;
+    const mid = (lo + hi) >> 1;
+    ms(lo, mid); ms(mid, hi);
+    let i = lo, j = mid;
+    for (let k = lo; k < hi; k++) {
+      if (i < mid && (j >= hi || x[i] <= x[j])) { aux[k] = x[i]; i++; } else { aux[k] = x[j]; j++; }
+      c++; w++; }
+    for (let k = lo; k < hi; k++) x[k] = aux[k];
+  })(0, x.length);
+  return { c, w }; }
+
+function pureQuick(a) { const x = a.slice(); let c = 0, w = 0;
+  (function qs(lo, hi) {
+    while (lo < hi) {
+      const p = x[hi]; let i = lo;
+      for (let j = lo; j < hi; j++) { c++; if (x[j] < p) { if (i !== j) { [x[i], x[j]] = [x[j], x[i]]; w += 2; } i++; } }
+      [x[i], x[hi]] = [x[hi], x[i]]; w += 2;
+      if (i - lo < hi - i) { qs(lo, i - 1); lo = i + 1; } else { qs(i + 1, hi); hi = i - 1; }
+    }
+  })(0, x.length - 1);
+  return { c, w }; }
+
+function fillRaceRow(name, res, t0, t1, isSel) {
+  const tb = document.querySelector("#raceTable tbody");
+  const tr = document.createElement("tr");
+  if (isSel) tr.className = "sel-row";
+  const ms = (t1 - t0).toFixed(2);
+  tr.innerHTML = `<td>${name}</td><td>${ms}</td><td>${res.c.toLocaleString()}</td><td>${res.w.toLocaleString()}</td>`;
+  tb.appendChild(tr);
+}
+
+/* ---------- wiring ---------- */
+function updateAlgoInfo() {
+  const key = algoEl.value;
+  algoTitle.textContent = INFO[key].name;
+  algoDesc.textContent = INFO[key].desc;
+  algoBig.innerHTML = INFO[key].big;
+  document.querySelectorAll("table tr[data-algo]").forEach(tr => tr.classList.toggle("sel-row", tr.dataset.algo === key));
+}
+
+function reshuffle() {
+  if (running) return;
+  values = randomValues(parseInt(sizeEl.value, 10));
+  renderBars(values);
+  resetStats();
+  statusEl.textContent = "Ready";
+}
+
+algoEl.addEventListener("change", () => { updateAlcoSafe(); });
+function updateAlcoSafe() { updateAlgoInfo(); }
+
+sizeEl.addEventListener("input", () => {
+  sizeValEl.textContent = sizeEl.value;
+  if (!running) reshuffle();
+});
+shuffleBtn.addEventListener("click", reshuffle);
+
+runBtn.addEventListener("click", async () => {
+  if (running) return;
+  running = true; abort = false;
+  runBtn.disabled = true; stopBtn.disabled = false;
+  resetStats();
+  statusEl.textContent = "Sorting...";
+  paint(null);
+  await ALGOS[algoEl.value](values);
+});
+
+stopBtn.addEventListener("click", () => {
+  abort = true;
+  statusEl.textContent = "Stopped";
+  running = false; runBtn.disabled = false; stopBtn.disabled = true;
+  paint(null);
+});
+
+raceBtn.addEventListener("click", () => {
+  const tbody = document.querySelector("#raceTable tbody");
+  tbody.innerHTML = "";
+  const data = randomValues(parseInt(sizeEl.value, 10));
+  const pures = [
+    ["Bubble Sort", pureBubble],
+    ["Insertion Sort", pureInsertion],
+    ["Selection Sort", pureSelection],
+    ["Merge Sort", pureMerge],
+    ["Quicksort", pureQuick],
+  ];
+  const per = data.length < 30 ? 50 : 1; // repeat tiny arrays for measurable times
+  for (const [name, fn] of pures) {
+    let res = { c: 0, w: 0 }, t0 = performance.now();
+    for (let r = 0; r < per; r++) res = fn(data);
+    const t1 = performance.now();
+    fillRaceRow(name, { c: res.c, w: res.w }, t0, t1, name === INFO[algoEl.value].name);
+  }
+});
+
+document.getElementById("year").textContent = new Date().getFullYear();
+
+/* init */
+reshuffle();
+updateAlgoInfo();
+</script>
+</body>
+</html>
