@@ -128,28 +128,21 @@ const EXERCISES = ["Goblet squat", "Deadlift", "One-arm press", "Bent-over row",
 
 function logHTML() {
   return "<div class='day' data-panel='log'>" +
-    "<div class='day-head'><h2 style='margin:0'>My Weight Log</h2><span class='tag' id='log-who'>not signed in</span></div>" +
-    "<div id='log-auth'>" +
-      "<div class='note'>Sign in with your email to keep a personal log. Quick access: <button class='quick-user' data-user='Hector' style='margin:0 .3rem'>Hector</button><button class='quick-user' data-user='Blanca' style='margin:0 .3rem'>Blanca</button> or sign up below with any email.</div>" +
-      "<table style='margin-top:.8rem'><tbody>" +
-      "<tr><td class='exercise' style='width:45%'>Email</td><td><input id='log-email' type='email' placeholder='you@example.com' style='width:100%;padding:.4rem;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'></td></tr>" +
-      "<tr><td class='exercise'>Name</td><td><input id='log-name' type='text' placeholder='Your name' style='width:100%;padding:.4rem;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'></td></tr>" +
-      "</tbody></table>" +
-      "<div style='margin-top:.8rem;display:flex;gap:.5rem;flex-wrap:wrap'>" +
-      "<button id='log-signup' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.5rem 1.2rem;cursor:pointer'>Sign up / Sign in</button>" +
-      "<button id='log-signout' style='display:none;background:#334155;border:none;color:#e2e8f0;border-radius:999px;padding:.5rem 1.2rem;cursor:pointer'>Sign out</button></div>" +
-    "</div>" +
-    "<div id='log-app' style='display:none'>" +
-      "<div class='note'><strong>New entry</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem'>" +
-      "<select id='log-ex' style='padding:.45rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
+    "<div class='day-head'><h2 style='margin:0'>My Weight Log</h2><span class='tag' id='log-who'>Hector</span></div>" +
+    "<div class='note'><strong>Who's logging?</strong> <div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem'>" +
+      "<button class='quick-user' data-user='Hector' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.45rem 1.1rem;cursor:pointer'>Hector</button>" +
+      "<button class='quick-user' data-user='Blanca' style='background:#334155;border:none;color:#e2e8f0;border-radius:999px;padding:.45rem 1.1rem;cursor:pointer'>Blanca</button></div></div>" +
+    "<div class='note'><strong>➕ Log today's lifts</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
+      "<select id='log-ex' style='padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
       EXERCISES.map(e => "<option>" + e + "</option>").join("") + "</select>" +
-      "<input id='log-weight' type='number' step='0.5' min='0' placeholder='Weight (lb)' style='width:110px;padding:.45rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<input id='log-reps' type='number' min='0' placeholder='Reps' style='width:90px;padding:.45rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<button id='log-add' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.45rem 1.1rem;cursor:pointer'>Add</button></div></div>" +
+      "<input id='log-weight' type='number' step='0.5' min='0' placeholder='⚖ Weight (lb)' style='width:130px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
+      "<input id='log-reps' type='number' min='0' placeholder='Reps' style='width:90px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
+      "<button id='log-add' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;font-size:1rem'>Log it</button></div>" +
+      "<p class='progress' style='text-align:left;margin:.4rem 0 0'>Enter the weight you used ⬆ then hit “Log it”.</p></div>" +
       "<table style='margin-top:1rem'><thead><tr><th>Date</th><th>Exercise</th><th>Weight (lb)</th><th>Reps</th><th></th></tr></thead><tbody id='log-rows'><tr><td colspan='5' class='rest-cell'>No entries yet. Add your first lift above.</td></tr></tbody></table>" +
       "<h2 class='section'>Personal bests</h2><table><thead><tr><th>Exercise</th><th>Best weight (lb)</th><th>Last used</th></tr></thead><tbody id='log-bests'></tbody></table>" +
-      "<p class='progress'>Log is stored in this browser for " + "<span id='log-user-label'></span>.</p>" +
-    "</div></div>";
+      "<p class='progress'>Showing <span id='log-user-label'>Hector</span>'s log. Switch user at the top.</p>" +
+    "</div>";
 }
 
 function tipsHTML() {
@@ -171,32 +164,23 @@ function tipsHTML() {
 app.innerHTML = dayHTML(1) + dayHTML(2) + dayHTML(3) + logHTML() + tipsHTML();
 
 /* ---- Weight log ---- */
-function logKey(email) { return "kb-log-" + email.toLowerCase(); }
+function curUser() { return localStorage.getItem("kb-user") || "Hector"; }
 function getEntries() {
-  const u = JSON.parse(localStorage.getItem("kb-user") || "null");
-  if (!u) return [];
-  return JSON.parse(localStorage.getItem(logKey(u.email)) || "[]");
+  return JSON.parse(localStorage.getItem("kb-log-" + curUser().toLowerCase()) || "[]");
 }
 function setEntries(rows) {
-  const u = JSON.parse(localStorage.getItem("kb-user") || "null");
-  if (!u) return;
-  localStorage.setItem(logKey(u.email), JSON.stringify(rows));
+  localStorage.setItem("kb-log-" + curUser().toLowerCase(), JSON.stringify(rows));
 }
 function renderLog() {
-  const u = JSON.parse(localStorage.getItem("kb-user") || "null");
-  const auth = document.getElementById("log-auth");
-  const appEl = document.getElementById("log-app");
-  const who = document.getElementById("log-who");
-  if (!u) {
-    auth.style.display = ""; appEl.style.display = "none";
-    who.textContent = "not signed in";
-    document.getElementById("log-signout").style.display = "none";
-    return;
-  }
-  auth.style.display = "none"; appEl.style.display = "";
-  who.textContent = u.name + " (" + u.email + ")";
-  document.getElementById("log-user-label").textContent = u.name;
-  document.getElementById("log-signout").style.display = "";
+  const u = curUser();
+  document.getElementById("log-who").textContent = u;
+  document.getElementById("log-user-label").textContent = u;
+  document.querySelectorAll(".quick-user").forEach(b => {
+    const on = b.dataset.user === u;
+    b.style.background = on ? "#0ea5e9" : "#334155";
+    b.style.color = on ? "#082f49" : "#e2e8f0";
+    b.style.fontWeight = on ? "600" : "400";
+  });
   const rows = getEntries();
   const tb = document.getElementById("log-rows");
   tb.innerHTML = rows.length ? rows.map((r, i) =>
@@ -212,21 +196,10 @@ function renderLog() {
     ? Object.entries(bests).map(([ex, r]) => "<tr><td class='exercise'>" + ex + "</td><td>" + r.w + "</td><td class='rest-cell'>" + r.date + "</td></tr>").join("")
     : "<tr><td colspan='3' class='rest-cell'>Add entries to see your PRs here.</td></tr>";
 }
-function signIn(email, name) {
-  email = (email || "").trim().toLowerCase();
-  if (!email || email.indexOf("@") < 1) { alert("Please enter a valid email."); return; }
-  name = (name || email.split("@")[0]).trim();
-  localStorage.setItem("kb-user", JSON.stringify({ email: email, name: name }));
-  renderLog();
-}
 document.addEventListener("click", e => {
-  if (e.target.id === "log-signup") {
-    signIn(document.getElementById("log-email").value, document.getElementById("log-name").value);
-  } else if (e.target.id === "log-signout") {
-    localStorage.removeItem("kb-user"); renderLog();
-  } else if (e.target.classList.contains("quick-user")) {
-    const n = e.target.dataset.user;
-    signIn(n.toLowerCase() + "@local", n);
+  if (e.target.classList.contains("quick-user")) {
+    localStorage.setItem("kb-user", e.target.dataset.user);
+    renderLog();
   } else if (e.target.id === "log-add") {
     const ex = document.getElementById("log-ex").value;
     const w = parseFloat(document.getElementById("log-weight").value);
