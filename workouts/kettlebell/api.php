@@ -22,9 +22,41 @@ if (!is_array($in)) fail('Invalid request.');
 $action = isset($in['action']) ? $in['action'] : '';
 $token = isset($in['token']) ? (string)$in['token'] : '';
 
+function ensure_schema() {
+  static $done = false;
+  if ($done) return;
+  $done = true;
+  $pdo = db();
+  $pdo->exec("CREATE TABLE IF NOT EXISTS kb_lifts (
+    id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, log_date DATE NOT NULL,
+    ex VARCHAR(100) NOT NULL, w DECIMAL(6,2) NOT NULL, reps VARCHAR(10) NOT NULL DEFAULT '',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (user_id)
+  ) ENGINE=InnoDB");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS kb_weighins (
+    id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, log_date DATE NOT NULL,
+    w DECIMAL(6,2) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (user_id)
+  ) ENGINE=InnoDB");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS kb_completions (
+    user_id INT NOT NULL, day_no TINYINT NOT NULL, item_no TINYINT NOT NULL,
+    checked TINYINT NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day_no, item_no)
+  ) ENGINE=InnoDB");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS kb_notes (
+    user_id INT NOT NULL, note_date DATE NOT NULL, note TEXT,
+    PRIMARY KEY (user_id, note_date)
+  ) ENGINE=InnoDB");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS kb_resets (
+    token VARCHAR(64) PRIMARY KEY, user_id INT NOT NULL, expires DATETIME NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (user_id)
+  ) ENGINE=InnoDB");
+  $cols = $pdo->query("SHOW COLUMNS FROM kb_users LIKE 'units'")->fetch();
+  if (!$cols) $pdo->exec("ALTER TABLE kb_users ADD units VARCHAR(2) NOT NULL DEFAULT 'lb'");
+  $cols = $pdo->query("SHOW COLUMNS FROM kb_users LIKE 'is_admin'")->fetch();
+  if (!$cols) $pdo->exec("ALTER TABLE kb_users ADD is_admin TINYINT NOT NULL DEFAULT 0");
+}
+
 function user_from_token($token) {
   if (strlen($token) !== 64) return null;
-  $st = db()->prepare('SELECT u.id, u.email, u.name FROM kb_tokens t JOIN kb_users u ON u.id = t.user_id WHERE t.token = ?');
+  $st = db()->prepare('SELECT u.id, u.email, u.name, u.units, u.is_admin FROM kb_tokens t JOIN kb_users u ON u.id = t.user_id WHERE t.token = ?');
   $st->execute([$token]);
   $u = $st->fetch();
   return $u ?: null;
@@ -32,14 +64,8 @@ function user_from_token($token) {
 
 try {
   if ($action === 'requestreset') {
+    ensure_schema();
     $email = strtolower(trim(isset($in['email']) ? $in['email'] : ''));
-    db()->exec("CREATE TABLE IF NOT EXISTS kb_resets (
-      token VARCHAR(64) PRIMARY KEY,
-      user_id INT NOT NULL,
-      expires DATETIME NOT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      INDEX (user_id)
-    ) ENGINE=InnoDB");
     $st = db()->prepare('SELECT id FROM kb_users WHERE email = ?');
     $st->execute([$email]);
     $u = $st->fetch();
@@ -55,10 +81,11 @@ try {
       $headers = 'From: no-reply@hcervantes.com' . "\r\n" . 'Content-Type: text/plain; charset=utf-8';
       @mail($email, $subject, $body, $headers);
     }
-    out(['ok' => true]); // same response either way, so nobody can probe which emails exist
+    out(['ok' => true]);
   }
 
   if ($action === 'doreset') {
+    ensure_schema();
     $email = strtolower(trim(isset($in['email']) ? $in['email'] : ''));
     $rtoken = isset($in['reset_token']) ? (string)$in['reset_token'] : '';
     $password = (string)(isset($in['password']) ? $in['password'] : '');
@@ -77,6 +104,7 @@ try {
   }
 
   if ($action === 'signup') {
+    ensure_schema();
     $email = strtolower(trim(isset($in['email']) ? $in['email'] : ''));
     $password = (string)(isset($in['password']) ? $in['password'] : '');
     $name = trim(isset($in['name']) ? $in['name'] : '') ?: explode('@', $email)[0];
@@ -85,8 +113,10 @@ try {
     $st = db()->prepare('SELECT id FROM kb_users WHERE email = ?');
     $st->execute([$email]);
     if ($st->fetch()) fail('An account with that email already exists. Sign in instead.');
-    $st = db()->prepare('INSERT INTO kb_users (email, name, pass_hash) VALUES (?, ?, ?)');
-    $st->execute([$email, $name, password_hash($password, PASSWORD_DEFAULT)]);
+    $count = (int)db()->query('SELECT COUNT(*) FROM kb_users')->fetchColumn();
+    $isAdmin = $count === 0 ? 1 : 0; // first registered user is the site owner
+    $st = db()->prepare('INSERT INTO kb_users (email, name, pass_hash, is_admin) VALUES (?, ?, ?, ?)');
+    $st->execute([$email, $name, password_hash($password, PASSWORD_DEFAULT), $isAdmin]);
     $t = bin2hex(random_bytes(32));
     $st = db()->prepare('INSERT INTO kb_tokens (token, user_id) VALUES (?, ?)');
     $st->execute([$t, db()->lastInsertId()]);
@@ -94,6 +124,7 @@ try {
   }
 
   if ($action === 'signin') {
+    ensure_schema();
     $email = strtolower(trim(isset($in['email']) ? $in['email'] : ''));
     $password = (string)(isset($in['password']) ? $in['password'] : '');
     $st = db()->prepare('SELECT id, name, pass_hash FROM kb_users WHERE email = ?');
@@ -114,6 +145,7 @@ try {
     out(['ok' => true]);
   }
 
+  ensure_schema();
   $user = user_from_token($token);
   if (!$user) fail('Not signed in.', 401);
 
@@ -124,7 +156,16 @@ try {
     $st = db()->prepare('SELECT id, log_date AS date, w FROM kb_weighins WHERE user_id = ? ORDER BY log_date ASC, id ASC');
     $st->execute([$user['id']]);
     $bws = $st->fetchAll();
-    out(['ok' => true, 'name' => $user['name'], 'logs' => $logs, 'weighins' => $bws]);
+    $st = db()->prepare('SELECT note_date, note FROM kb_notes WHERE user_id = ? AND note_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)');
+    $st->execute([$user['id']]);
+    $notes = [];
+    foreach ($st->fetchAll() as $n) $notes[$n['note_date']] = $n['note'];
+    $st = db()->prepare('SELECT day_no, item_no, checked FROM kb_completions WHERE user_id = ? AND checked = 1');
+    $st->execute([$user['id']]);
+    $comps = [];
+    foreach ($st->fetchAll() as $c) $comps[$c['day_no'] . '-' . $c['item_no']] = 1;
+    out(['ok' => true, 'user' => ['name' => $user['name'], 'units' => $user['units'], 'is_admin' => (int)$user['is_admin']],
+      'logs' => $logs, 'weighins' => $bws, 'notes' => $notes, 'completions' => $comps]);
   }
 
   if ($action === 'addlog') {
@@ -159,8 +200,42 @@ try {
     out(['ok' => true]);
   }
 
+  if ($action === 'setcheck') {
+    $d = (int)$in['day']; $i = (int)$in['idx']; $c = !empty($in['checked']) ? 1 : 0;
+    if ($d < 1 || $d > 3) fail('Invalid day.');
+    $st = db()->prepare('INSERT INTO kb_completions (user_id, day_no, item_no, checked) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE checked = VALUES(checked)');
+    $st->execute([$user['id'], $d, $i, $c]);
+    out(['ok' => true]);
+  }
+
+  if ($action === 'savenote') {
+    $note = (string)(isset($in['note']) ? $in['note'] : '');
+    $st = db()->prepare('INSERT INTO kb_notes (user_id, note_date, note) VALUES (?, CURDATE(), ?) ON DUPLICATE KEY UPDATE note = VALUES(note)');
+    $st->execute([$user['id'], $note]);
+    out(['ok' => true]);
+  }
+
+  if ($action === 'setunits') {
+    $units = isset($in['units']) && $in['units'] === 'kg' ? 'kg' : 'lb';
+    $st = db()->prepare('UPDATE kb_users SET units = ? WHERE id = ?');
+    $st->execute([$units, $user['id']]);
+    out(['ok' => true, 'units' => $units]);
+  }
+
+  if ($action === 'adminstats') {
+    if (empty($user['is_admin'])) fail('Admins only.', 403);
+    $users = (int)db()->query('SELECT COUNT(*) FROM kb_users')->fetchColumn();
+    $lifts = (int)db()->query('SELECT COUNT(*) FROM kb_lifts')->fetchColumn();
+    $weighins = (int)db()->query('SELECT COUNT(*) FROM kb_weighins')->fetchColumn();
+    $st = db()->query('SELECT u.name, u.email, DATE(u.created_at) AS created,
+      (SELECT COUNT(*) FROM kb_lifts l WHERE l.user_id = u.id) AS lifts,
+      COALESCE((SELECT DATE(MAX(l.log_date)) FROM kb_lifts l WHERE l.user_id = u.id), \'never\') AS last
+      FROM kb_users u ORDER BY u.created_at DESC');
+    out(['ok' => true, 'users' => $users, 'lifts' => $lifts, 'weighins' => $weighins, 'list' => $st->fetchAll()]);
+  }
+
   fail('Unknown action.');
 } catch (PDOException $e) {
   http_response_code(500);
-  out(['ok' => false, 'error' => 'Database error: could not connect. Check db_credentials.php and run install.php once.']);
+  out(['ok' => false, 'error' => 'Database error: could not connect. Check db_credentials.php.']);
 }

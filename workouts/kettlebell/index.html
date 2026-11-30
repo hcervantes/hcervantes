@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
 <title>3-Day Kettlebell Plan</title>
 <style>
   :root { font-family: Inter, system-ui, -apple-system, sans-serif; }
@@ -14,7 +17,8 @@
   nav { position: sticky; top: 0; background: #0b1220ee; backdrop-filter: blur(6px); display: flex; justify-content: center; gap: .5rem; padding: .7rem 1rem; flex-wrap: wrap; z-index: 5; }
   nav button { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 999px; padding: .45rem 1.1rem; font-size: .9rem; cursor: pointer; }
   nav button.active { background: #0ea5e9; border-color: #0ea5e9; color: #082f49; font-weight: 600; }
-  main { max-width: 880px; margin: 0 auto; padding: 1.2rem 1rem 4rem; }
+  nav a { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 999px; padding: .45rem 1.1rem; font-size: .9rem; text-decoration: none; }
+  main { max-width: 880px; margin: 0 auto; padding: 1.2rem 1rem 5rem; }
   .day { display: none; animation: fade .25s ease; }
   .day.visible { display: block; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; } }
@@ -35,6 +39,22 @@
   input[type="checkbox"] { width: 18px; height: 18px; accent-color: #0ea5e9; cursor: pointer; }
   tr.done .exercise { text-decoration: line-through; color: #64748b; }
   .progress { text-align: center; color: #94a3b8; font-size: .85rem; margin-top: .6rem; }
+  input, select, textarea { border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; padding: .55rem; }
+  textarea { width: 100%; font-family: inherit; }
+  .btn { background: #0ea5e9; border: none; color: #082f49; font-weight: 600; border-radius: 999px; padding: .55rem 1.3rem; cursor: pointer; }
+  .btn-ghost { background: #334155; border: none; color: #e2e8f0; border-radius: 999px; padding: .55rem 1.3rem; cursor: pointer; }
+  .btn-red { background: #334155; border: none; color: #f87171; border-radius: 6px; padding: .25rem .6rem; cursor: pointer; }
+  canvas { width: 100%; background: #1e293b; border-radius: 12px; margin-top: .5rem; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: .6rem; }
+  .cal div { text-align: center; padding: .5rem 0; border-radius: 8px; background: #0f172a; font-size: .85rem; color: #64748b; }
+  .cal div.hit { background: #0ea5e9; color: #082f49; font-weight: 700; }
+  .cal div.today { border: 1px solid #7dd3fc; }
+  .stats { display: flex; gap: .8rem; flex-wrap: wrap; margin-top: .8rem; }
+  .stat { background: #1e293b; border-radius: 10px; padding: .7rem 1rem; flex: 1; min-width: 130px; text-align: center; }
+  .stat b { display: block; font-size: 1.25rem; color: #7dd3fc; }
+  .stat span { font-size: .75rem; color: #94a3b8; }
+  #timerbar { position: fixed; bottom: 0; left: 0; right: 0; background: #082f49; border-top: 2px solid #0ea5e9; padding: .8rem 1rem; display: none; justify-content: center; align-items: center; gap: 1rem; z-index: 20; }
+  #timerbar b { font-size: 1.4rem; color: #7dd3fc; font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -46,11 +66,13 @@
   <button class="active" data-day="1">Day 1 · Grind Strength</button>
   <button data-day="2">Day 2 · Ballistic Power</button>
   <button data-day="3">Day 3 · Circuit</button>
-  <button data-day="log">My Weight Log</button>
+  <button data-day="log">My Log</button>
   <button data-day="tips">Tips &amp; Safety</button>
-  <a href="nutrition.html" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:.45rem 1.1rem;font-size:.9rem;text-decoration:none">🥗 Nutrition</a>
+  <button data-day="admin" id="admin-btn" style="display:none">Admin</button>
+  <a href="nutrition.html">🥗 Nutrition</a>
 </nav>
 <main id="app"></main>
+<div id="timerbar"><span>Rest ⏱</span><b id="timer-time">--</b><button class="btn-ghost" id="timer-stop">Stop</button></div>
 <script>
 const V = {
   goblet: "https://www.youtube.com/watch?v=FcTOmJW0G6U",
@@ -66,6 +88,7 @@ const V = {
   renegade: "https://www.youtube.com/watch?v=_I98ircIcpE",
   twist: "https://www.youtube.com/watch?v=PkGPokybYaU"
 };
+const RESTS = { "Goblet squat": 90, "Deadlift": 90, "One-arm press": 90, "Bent-over row": 60, "Swing": 60, "Clean": 75, "Snatch": 90, "Turkish get-up": 120, "Circuit (bell used)": 45 };
 
 const DAYS = {
   1: {
@@ -105,6 +128,7 @@ const DAYS = {
   }
 };
 
+const EXERCISES = ["Goblet squat", "Deadlift", "One-arm press", "Bent-over row", "Swing", "Clean", "Snatch", "Turkish get-up", "Circuit (bell used)"];
 const app = document.getElementById("app");
 
 function dayHTML(n) {
@@ -122,41 +146,47 @@ function dayHTML(n) {
     "<div class='note'><strong>Warm-up (~5 min):</strong> " + d.warmup + "</div>" +
     (d.note ? "<div class='note'>" + d.note + "</div>" : "") +
     "<table><thead><tr><th></th><th>Exercise</th><th>Demo</th><th>" + (n == 3 ? "Reps" : "Sets × Reps") + "</th><th>Rest</th></tr></thead><tbody>" + rows + "</tbody></table>" +
-    "<p class='progress' data-progress='" + n + "'></p></div>";
+    "<p class='progress' data-progress='" + n + "'></p>" +
+    "<div class='note'><label for='note-" + n + "'><strong>📝 Session notes</strong></label>" +
+    "<textarea id='note-" + n + "' rows='2' placeholder='How did it feel? Loads used, aches, PRs...'></textarea>" +
+    "<div style='margin-top:.5rem'><button class='btn-ghost' data-savenote='" + n + "'>Save note</button> <span id='note-saved-" + n + "' class='rest-cell'></span></div></div>" +
+    "</div>";
 }
-
-const EXERCISES = ["Goblet squat", "Deadlift", "One-arm press", "Bent-over row", "Swing", "Clean", "Snatch", "Turkish get-up", "Circuit (bell used)"];
 
 function logHTML() {
   return "<div class='day' data-panel='log'>" +
     "<div class='day-head'><h2 style='margin:0'>My Weight Log</h2><span class='tag' id='log-who'>not signed in</span></div>" +
     "<div id='log-auth'>" +
       "<div class='note'><strong>🔐 Sign in to sync your logs across all devices</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
-      "<input id='log-name' type='text' placeholder='Name (new accounts)' style='width:170px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<input id='log-email' type='email' placeholder='Email' style='width:190px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<input id='log-pass' type='password' placeholder='Password' style='width:150px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<button id='log-signup' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer'>Create account</button>" +
-      "<button id='log-signin' style='background:#334155;border:none;color:#e2e8f0;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer'>Sign in</button></div>" +
+      "<input id='log-name' type='text' placeholder='Name (new accounts)' style='width:170px'>" +
+      "<input id='log-email' type='email' placeholder='Email' style='width:190px'>" +
+      "<input id='log-pass' type='password' placeholder='Password' style='width:150px'>" +
+      "<button id='log-signup' class='btn'>Create account</button>" +
+      "<button id='log-signin' class='btn-ghost'>Sign in</button></div>" +
       "<p class='progress' style='text-align:left;margin:.4rem 0 0' id='log-err'></p>" +
       "<p class='progress' style='text-align:left;margin:.2rem 0 0'><a href='reset.html' style='color:#7dd3fc;text-decoration:none'>Forgot password?</a></p></div>" +
     "</div>" +
     "<div id='log-app' style='display:none'>" +
-      "<div class='note'><strong>➕ Log today's lifts</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
-      "<select id='log-ex' style='padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      EXERCISES.map(e => "<option>" + e + "</option>").join("") + "</select>" +
-      "<input id='log-weight' type='number' step='0.5' min='0' placeholder='⚖ Weight (lb)' style='width:130px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<input id='log-reps' type='number' min='0' placeholder='Reps' style='width:90px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<button id='log-add' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;font-size:1rem'>Log it</button>" +
-      "<button id='log-signout' style='background:#334155;border:none;color:#e2e8f0;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;float:right'>Sign out</button></div>" +
-      "<p class='progress' style='text-align:left;margin:.4rem 0 0'>Enter the weight you used ⬆ then hit “Log it”. Saved to your account.</p></div>" +
+      "<div class='note'><strong>➕ Log today's lifts</strong> <button id='unit-toggle' class='btn-ghost' style='float:right'>Show kg</button><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
+      "<select id='log-ex'>" + EXERCISES.map(e => "<option>" + e + "</option>").join("") + "</select>" +
+      "<input id='log-weight' type='number' step='0.5' min='0' placeholder='⚖ Weight' style='width:130px'>" +
+      "<input id='log-reps' type='number' min='0' placeholder='Reps' style='width:90px'>" +
+      "<button id='log-add' class='btn'>Log it</button>" +
+      "<button id='log-signout' class='btn-ghost'>Sign out</button></div>" +
+      "<p class='progress' style='text-align:left;margin:.4rem 0 0'>Enter the weight you used ⬆ then hit “Log it”. A rest timer starts automatically.</p></div>" +
       "<div class='note'><strong>🧍 Body weight</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
-      "<input id='bw-weight' type='number' step='0.1' min='0' placeholder='⚖ Your weight (lb)' style='width:170px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<input id='bw-date' type='date' style='padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<button id='bw-add' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;font-size:1rem'>Log weigh-in</button></div>" +
+      "<input id='bw-weight' type='number' step='0.1' min='0' placeholder='⚖ Your weight' style='width:170px'>" +
+      "<input id='bw-date' type='date'>" +
+      "<button id='bw-add' class='btn'>Log weigh-in</button></div>" +
       "<p class='progress' style='text-align:left;margin:.4rem 0 0' id='bw-latest'></p></div>" +
-      "<table style='margin-top:1rem'><thead><tr><th>Date</th><th>Exercise</th><th>Weight (lb)</th><th>Reps</th><th></th></tr></thead><tbody id='log-rows'><tr><td colspan='5' class='rest-cell'>No entries yet. Add your first lift above.</td></tr></tbody></table>" +
-      "<h2 class='section'>Weigh-in history</h2><table><thead><tr><th>Date</th><th>Body weight (lb)</th><th>Change</th><th></th></tr></thead><tbody id='bw-rows'><tr><td colspan='4' class='rest-cell'>No weigh-ins yet. Log one above.</td></tr></tbody></table>" +
-      "<h2 class='section'>Personal bests</h2><table><thead><tr><th>Exercise</th><th>Best weight (lb)</th><th>Last used</th></tr></thead><tbody id='log-bests'></tbody></table>" +
+      "<table style='margin-top:1rem'><thead><tr><th>Date</th><th>Exercise</th><th>Weight</th><th>Reps</th><th></th></tr></thead><tbody id='log-rows'></tbody></table>" +
+      "<h2 class='section'>Body weight trend</h2><canvas id='bw-chart' height='180'></canvas>" +
+      "<h2 class='section'>Strength trend</h2><select id='lift-select'>" + EXERCISES.map(e => "<option>" + e + "</option>").join("") + "</select>" +
+      "<canvas id='lift-chart' height='180'></canvas>" +
+      "<h2 class='section'>Activity calendar (this month)</h2><div class='cal' id='cal'></div>" +
+      "<div class='stats' id='stats'></div>" +
+      "<h2 class='section'>Weigh-in history</h2><table><thead><tr><th>Date</th><th>Body weight</th><th>Change</th><th></th></tr></thead><tbody id='bw-rows'></tbody></table>" +
+      "<h2 class='section'>Personal bests</h2><table><thead><tr><th>Exercise</th><th>Best weight</th><th>Est. 1RM</th><th>Last used</th></tr></thead><tbody id='log-bests'></tbody></table>" +
       "<p class='progress'>Showing <span id='log-user-label'></span>'s log.</p>" +
     "</div></div>";
 }
@@ -172,31 +202,150 @@ function tipsHTML() {
     "<li>Every 4th week, take a lighter deload week before repeating the cycle.</li></ul>" +
     "<h2 class='section'>Recovery</h2><ul>" +
     "<li>Rest 24-48 hours between sessions (e.g., Mon / Wed / Fri).</li>" +
-    "<li>Eat enough protein (~0.7-1 g per lb bodyweight) and prioritize sleep.</li>" +
+    "<li>Eat enough protein (~0.7-1 g per lb bodyweight) and prioritize sleep. See the Nutrition tab.</li>" +
     "<li>Stop if you feel sharp pain in the lower back, shoulders, or wrists.</li></ul>" +
     "</div>";
 }
 
-app.innerHTML = dayHTML(1) + dayHTML(2) + dayHTML(3) + logHTML() + tipsHTML();
+function adminHTML() {
+  return "<div class='day' data-panel='admin'>" +
+    "<div class='day-head'><h2 style='margin:0'>Admin</h2><span class='tag'>site owner</span></div>" +
+    "<div class='stats' id='admin-stats'></div>" +
+    "<h2 class='section'>Users</h2><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Lifts</th><th>Last activity</th></tr></thead><tbody id='admin-users'></tbody></table>" +
+    "</div>";
+}
 
-/* ---- Weight log (server-synced) ---- */
+app.innerHTML = dayHTML(1) + dayHTML(2) + dayHTML(3) + logHTML() + tipsHTML() + adminHTML();
+
+/* ---- API ---- */
 let TOKEN = localStorage.getItem("kb-token") || "";
-let LOGS = [];
-let BWS = [];
+let LOGS = [], BWS = [], NOTES = {}, COMPLETIONS = {};
+let UNITS = "lb";
 async function api(action, data) {
   const body = Object.assign({ action: action, token: TOKEN }, data || {});
   const res = await fetch("api.php", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body)
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
   });
   return res.json();
 }
+function u() { return UNITS === "kg" ? { f: 0.453592, label: "kg" } : { f: 1, label: "lb" }; }
+function disp(w) { const c = u(); return Math.round(w * c.f * 10) / 10; }
+
+/* ---- Rest timer ---- */
+let timerInt = null;
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25, 0.5].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = .3;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + .12);
+    });
+  } catch (e) {}
+}
+function startTimer(sec) {
+  const bar = document.getElementById("timerbar"), t = document.getElementById("timer-time");
+  let left = sec;
+  bar.style.display = "flex";
+  t.textContent = left + "s";
+  clearInterval(timerInt);
+  timerInt = setInterval(() => {
+    left--;
+    if (left <= 0) { clearInterval(timerInt); t.textContent = "GO! 💪"; beep(); setTimeout(() => bar.style.display = "none", 2500); }
+    else t.textContent = left + "s";
+  }, 1000);
+}
+document.getElementById("timer-stop").addEventListener("click", () => { clearInterval(timerInt); document.getElementById("timerbar").style.display = "none"; });
+
+/* ---- Charts ---- */
+function drawChart(canvasId, points, unitLabel) {
+  const c = document.getElementById(canvasId);
+  const ctx = c.getContext("2d");
+  const W = c.width = c.clientWidth * 2, H = c.height = 360;
+  ctx.clearRect(0, 0, W, H);
+  if (!points.length) { ctx.fillStyle = "#64748b"; ctx.font = "32px sans-serif"; ctx.fillText("No data yet", 40, H / 2); return; }
+  const xs = points.map(p => new Date(p[0]).getTime());
+  const minT = Math.min.apply(null, xs), maxT = Math.max.apply(null, xs);
+  const ys = points.map(p => p[1]);
+  const minV = Math.min.apply(null, ys) * 0.97, maxV = Math.max.apply(null, ys) * 1.03;
+  const pad = 60;
+  const X = t => pad + (maxT === minT ? 0 : (t - minT) / (maxT - minT) * (W - 2 * pad));
+  const Y = v => H - pad - (v - minV) / (maxV - minV || 1) * (H - 2 * pad);
+  ctx.strokeStyle = "#334155"; ctx.lineWidth = 2;
+  for (let g = 0; g <= 4; g++) {
+    const gy = pad + g * (H - 2 * pad) / 4;
+    ctx.beginPath(); ctx.moveTo(pad, gy); ctx.lineTo(W - pad, gy); ctx.stroke();
+  }
+  ctx.beginPath();
+  points.forEach((p, i) => { const x = X(new Date(p[0]).getTime()), y = Y(p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 5; ctx.stroke();
+  points.forEach(p => {
+    const x = X(new Date(p[0]).getTime()), y = Y(p[1]);
+    ctx.fillStyle = "#7dd3fc"; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = "#94a3b8"; ctx.font = "28px sans-serif";
+  ctx.fillText(Math.round(maxV * 10) / 10 + " " + unitLabel, pad, pad - 18);
+  ctx.fillText(Math.round(minV * 10) / 10 + " " + unitLabel, pad, H - pad + 36);
+  const fmt = d => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  ctx.fillText(fmt(points[0][0]), pad, H - 8);
+  const last = points[points.length - 1];
+  ctx.fillText(fmt(last[0]), W - pad - 130, H - 8);
+}
+function renderCharts() {
+  const c = u();
+  drawChart("bw-chart", BWS.slice().sort((a, b) => a.date < b.date ? -1 : 1).map(r => [r.date, r.w * c.f]), c.label);
+  const ex = document.getElementById("lift-select").value;
+  const perDay = {};
+  LOGS.filter(r => r.ex === ex).forEach(r => { if (!perDay[r.date] || r.w > perDay[r.date]) perDay[r.date] = r.w; });
+  drawChart("lift-chart", Object.entries(perDay).sort().map(([d, w]) => [d, w * c.f]), c.label);
+}
+document.getElementById("lift-select").addEventListener("change", renderCharts);
+
+/* ---- Calendar & stats ---- */
+function renderCalendar() {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const dates = new Set(LOGS.map(r => r.date));
+  const el = document.getElementById("cal");
+  let html = ["S", "M", "T", "W", "T", "F", "S"].map(d => "<div style='background:none;color:#7dd3fc;font-weight:700'>" + d + "</div>").join("");
+  for (let i = 0; i < new Date(y, m, 1).getDay(); i++) html += "<div style='background:none'></div>";
+  const dim = new Date(y, m + 1, 0).getDate();
+  const todayISO = new Date().toISOString().slice(0, 10);
+  for (let d = 1; d <= dim; d++) {
+    const iso = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+    const hit = dates.has(iso);
+    html += "<div class='" + (hit ? "hit " : "") + (iso === todayISO ? "today" : "") + "'>" + d + "</div>";
+  }
+  el.innerHTML = html;
+  const monthStart = y + "-" + String(m + 1).padStart(2, "0") + "-01";
+  const monthLogs = LOGS.filter(r => r.date >= monthStart);
+  const volume = monthLogs.reduce((s, r) => s + r.w * (parseFloat(r.reps) || 1), 0);
+  const sessionDays = new Set(monthLogs.map(r => r.date)).size;
+  const allDays = Array.from(new Set(LOGS.map(r => r.date))).sort().reverse();
+  let streak = 0;
+  if (allDays.length) {
+    streak = 1;
+    for (let i = 1; i < allDays.length; i++) {
+      const gap = (new Date(allDays[i - 1]) - new Date(allDays[i])) / 86400000;
+      if (gap <= 2) streak++; else break;
+    }
+  }
+  const c = u();
+  document.getElementById("stats").innerHTML =
+    "<div class='stat'><b>" + streak + "</b><span>current streak 🔥</span></div>" +
+    "<div class='stat'><b>" + sessionDays + "</b><span>sessions this month</span></div>" +
+    "<div class='stat'><b>" + Math.round(volume * c.f) + "</b><span>volume this month (" + c.label + ")</span></div>" +
+    "<div class='stat'><b>" + monthLogs.length + "</b><span>lifts this month</span></div>";
+}
+
+/* ---- Log rendering ---- */
 function renderBW() {
+  const c = u();
   const rows = BWS.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const latest = rows[rows.length - 1];
   document.getElementById("bw-latest").textContent = latest
-    ? "Latest: " + latest.w + " lb on " + latest.date
+    ? "Latest: " + disp(latest.w) + " " + c.label + " on " + latest.date
     : "Log your first weigh-in above.";
   const tb = document.getElementById("bw-rows");
   if (!rows.length) { tb.innerHTML = "<tr><td colspan='4' class='rest-cell'>No weigh-ins yet. Log one above.</td></tr>"; return; }
@@ -206,10 +355,10 @@ function renderBW() {
     let change = "";
     if (older) {
       const d = Math.round((r.w - older.w) * 10) / 10;
-      change = d === 0 ? "—" : (d > 0 ? "+" : "") + d + " lb";
+      change = d === 0 ? "—" : (d > 0 ? "+" : "") + disp(d) + " " + c.label;
     }
-    return "<tr><td>" + r.date + "</td><td class='exercise'>" + r.w + "</td><td class='rest-cell'>" + change + "</td>" +
-      "<td><button data-bwdel='" + r.id + "' style='background:#334155;border:none;color:#f87171;border-radius:6px;padding:.25rem .6rem;cursor:pointer'>✕</button></td></tr>";
+    return "<tr><td>" + r.date + "</td><td class='exercise'>" + disp(r.w) + "</td><td class='rest-cell'>" + change + "</td>" +
+      "<td><button class='btn-red' data-bwdel='" + r.id + "'>✕</button></td></tr>";
   }).join("");
 }
 function renderLog() {
@@ -220,25 +369,50 @@ function renderLog() {
   document.getElementById("log-who").textContent = authed ? name : "not signed in";
   document.getElementById("log-user-label").textContent = authed ? name + "'s" : "";
   if (!authed) return;
+  const c = u();
+  document.getElementById("log-weight").placeholder = "⚖ Weight (" + c.label + ")";
+  document.getElementById("bw-weight").placeholder = "⚖ Your weight (" + c.label + ")";
+  document.getElementById("unit-toggle").textContent = UNITS === "kg" ? "Show lb" : "Show kg";
   const tb = document.getElementById("log-rows");
   tb.innerHTML = LOGS.length ? LOGS.map(r =>
-    "<tr><td>" + r.date + "</td><td class='exercise'>" + r.ex + "</td><td>" + r.w + "</td><td>" + r.reps + "</td>" +
-    "<td><button data-del='" + r.id + "' style='background:#334155;border:none;color:#f87171;border-radius:6px;padding:.25rem .6rem;cursor:pointer'>✕</button></td></tr>"
+    "<tr><td>" + r.date + "</td><td class='exercise'>" + r.ex + "</td><td>" + disp(r.w) + "</td><td>" + r.reps + "</td>" +
+    "<td><button class='btn-red' data-del='" + r.id + "'>✕</button></td></tr>"
   ).join("") : "<tr><td colspan='5' class='rest-cell'>No entries yet. Add your first lift above.</td></tr>";
   const bests = {};
-  LOGS.forEach(r => {
-    if (!bests[r.ex] || r.w > bests[r.ex].w) bests[r.ex] = r;
-  });
+  LOGS.forEach(r => { if (!bests[r.ex] || r.w > bests[r.ex].w) bests[r.ex] = r; });
   const bt = document.getElementById("log-bests");
   bt.innerHTML = Object.keys(bests).length
-    ? Object.entries(bests).map(([ex, r]) => "<tr><td class='exercise'>" + ex + "</td><td>" + r.w + "</td><td class='rest-cell'>" + r.date + "</td></tr>").join("")
-    : "<tr><td colspan='3' class='rest-cell'>Add entries to see your PRs here.</td></tr>";
+    ? Object.entries(bests).map(([ex, r]) => {
+        const reps = parseFloat(r.reps) || 1;
+        const e1 = Math.round(r.w * (1 + reps / 30));
+        return "<tr><td class='exercise'>" + ex + "</td><td>" + disp(r.w) + "</td><td>" + disp(e1) + "</td><td class='rest-cell'>" + r.date + "</td></tr>";
+      }).join("")
+    : "<tr><td colspan='4' class='rest-cell'>Add entries to see your PRs here.</td></tr>";
   renderBW();
+  renderCalendar();
+  renderCharts();
 }
 async function loadData() {
   const r = await api("getdata");
-  if (r.ok) { LOGS = r.logs || []; BWS = r.weighins || []; renderLog(); }
-  else { TOKEN = ""; localStorage.removeItem("kb-token"); renderLog(); }
+  if (r.ok) {
+    LOGS = r.logs || []; BWS = r.weighins || []; NOTES = r.notes || {}; COMPLETIONS = r.completions || {};
+    UNITS = (r.user && r.user.units) || "lb";
+    document.getElementById("admin-btn").style.display = r.user && r.user.is_admin ? "" : "none";
+    applyCompletions();
+    loadNotes();
+    renderLog();
+  } else { TOKEN = ""; localStorage.removeItem("kb-token"); renderLog(); }
+}
+function applyCompletions() {
+  document.querySelectorAll("input[type=checkbox][data-day]").forEach(b => {
+    b.checked = !!COMPLETIONS[b.dataset.day + "-" + b.dataset.row];
+    b.closest("tr").classList.toggle("done", b.checked);
+  });
+  [1, 2, 3].forEach(d => updateProgress(d, false));
+}
+function loadNotes() {
+  const today = new Date().toISOString().slice(0, 10);
+  [1, 2, 3].forEach(d => { document.getElementById("note-" + d).value = NOTES[today] || ""; });
 }
 async function doAuth(action) {
   const email = document.getElementById("log-email").value.trim();
@@ -253,33 +427,62 @@ async function doAuth(action) {
     err.textContent = "";
     document.getElementById("log-pass").value = "";
     await loadData();
-  } else {
-    err.textContent = r.error || "Something went wrong. Try again.";
-  }
+  } else err.textContent = r.error || "Something went wrong. Try again.";
 }
+
+/* ---- Events ---- */
 document.addEventListener("click", e => {
   if (e.target.id === "log-signup") { doAuth("signup"); }
   else if (e.target.id === "log-signin") { doAuth("signin"); }
   else if (e.target.id === "log-signout") {
     api("signout").catch(() => {});
-    TOKEN = ""; LOGS = []; BWS = [];
+    TOKEN = ""; LOGS = []; BWS = []; COMPLETIONS = {};
     localStorage.removeItem("kb-token");
     renderLog();
-  } else if (e.target.id === "log-add") {
+  }
+  else if (e.target.id === "unit-toggle") {
+    UNITS = UNITS === "kg" ? "lb" : "kg";
+    api("setunits", { units: UNITS }).catch(() => {});
+    renderLog();
+  }
+  else if (e.target.id === "log-add") {
     const ex = document.getElementById("log-ex").value;
-    const w = parseFloat(document.getElementById("log-weight").value);
+    const c = u();
+    const w = parseFloat(document.getElementById("log-weight").value) / c.f;
     const reps = parseInt(document.getElementById("log-reps").value, 10) || "";
     if (!w || w <= 0) { alert("Enter a weight."); return; }
-    api("addlog", { ex: ex, w: w, reps: reps }).then(r => { if (r.ok) { document.getElementById("log-weight").value = ""; document.getElementById("log-reps").value = ""; loadData(); } });
-  } else if (e.target.id === "bw-add") {
-    const w = parseFloat(document.getElementById("bw-weight").value);
+    api("addlog", { ex: ex, w: w, reps: reps }).then(r => {
+      if (r.ok) {
+        document.getElementById("log-weight").value = "";
+        document.getElementById("log-reps").value = "";
+        startTimer(RESTS[ex] || 60);
+        loadData();
+      }
+    });
+  }
+  else if (e.target.id === "bw-add") {
+    const c = u();
+    const w = parseFloat(document.getElementById("bw-weight").value) / c.f;
     const d = document.getElementById("bw-date").value || new Date().toISOString().slice(0, 10);
     if (!w || w <= 0) { alert("Enter your body weight."); return; }
     api("addbw", { w: w, date: d }).then(r => { if (r.ok) { document.getElementById("bw-weight").value = ""; loadData(); } });
-  } else if (e.target.dataset.bwdel !== undefined) {
-    api("delbw", { id: parseInt(e.target.dataset.bwdel, 10) }).then(r => { if (r.ok) loadData(); });
-  } else if (e.target.dataset.del !== undefined) {
-    api("dellog", { id: parseInt(e.target.dataset.del, 10) }).then(r => { if (r.ok) loadData(); });
+  }
+  else if (e.target.dataset.bwdel !== undefined) { api("delbw", { id: parseInt(e.target.dataset.bwdel, 10) }).then(r => { if (r.ok) loadData(); }); }
+  else if (e.target.dataset.del !== undefined) { api("dellog", { id: parseInt(e.target.dataset.del, 10) }).then(r => { if (r.ok) loadData(); }); }
+  else if (e.target.dataset.savenote !== undefined) {
+    const d = e.target.dataset.savenote;
+    const text = document.getElementById("note-" + d).value;
+    api("savenote", { note: text }).then(r => {
+      document.getElementById("note-saved-" + d).textContent = r.ok ? "Saved ✓" : "Sign in to save";
+      setTimeout(() => document.getElementById("note-saved-" + d).textContent = "", 2500);
+    });
+  }
+});
+
+document.addEventListener("change", e => {
+  if (e.target.matches("input[type=checkbox][data-day]")) {
+    updateProgress(e.target.dataset.day, true);
+    if (TOKEN) api("setcheck", { day: e.target.dataset.day, idx: e.target.dataset.row, checked: e.target.checked ? 1 : 0 }).catch(() => {});
   }
 });
 
@@ -289,29 +492,20 @@ function updateProgress(day, persist) {
   const p = document.querySelector("[data-progress='" + day + "']");
   if (p) p.textContent = done + " / " + boxes.length + " exercises completed";
   boxes.forEach(b => b.closest("tr").classList.toggle("done", b.checked));
-  if (persist) save();
 }
 
-function save() {
-  const state = {};
-  document.querySelectorAll("input[type=checkbox]").forEach(b => { if (b.checked) state[b.dataset.day + "r" + b.dataset.row] = 1; });
-  try { localStorage.setItem("kb-plan", JSON.stringify(state)); } catch (e) {}
+/* ---- Admin ---- */
+async function loadAdmin() {
+  const r = await api("adminstats");
+  if (!r.ok) return;
+  document.getElementById("admin-stats").innerHTML =
+    "<div class='stat'><b>" + r.users + "</b><span>registered users</span></div>" +
+    "<div class='stat'><b>" + r.lifts + "</b><span>total lifts logged</span></div>" +
+    "<div class='stat'><b>" + r.weighins + "</b><span>total weigh-ins</span></div>";
+  document.getElementById("admin-users").innerHTML = r.list.map(u =>
+    "<tr><td class='exercise'>" + u.name + "</td><td>" + u.email + "</td><td class='rest-cell'>" + u.created + "</td><td>" + u.lifts + "</td><td class='rest-cell'>" + u.last + "</td></tr>"
+  ).join("");
 }
-function load() {
-  try {
-    const state = JSON.parse(localStorage.getItem("kb-plan") || "{}");
-    Object.keys(state).forEach(k => {
-      const m = k.match(/^(\d)r(\d+)$/);
-      const box = document.querySelector("input[data-day='" + m[1] + "'][data-row='" + m[2] + "']");
-      if (box) { box.checked = true; box.closest("tr").classList.add("done"); }
-    });
-    [1, 2, 3].forEach(d => updateProgress(d, false));
-  } catch (e) {}
-}
-
-document.addEventListener("change", e => {
-  if (e.target.matches("input[type=checkbox]")) updateProgress(e.target.dataset.day, true);
-});
 
 const buttons = document.querySelectorAll("nav button");
 buttons.forEach(btn => {
@@ -320,12 +514,12 @@ buttons.forEach(btn => {
     btn.classList.add("active");
     const day = btn.dataset.day;
     document.querySelectorAll(".day").forEach(p => p.classList.toggle("visible", p.dataset.panel === day));
+    if (day === "admin") loadAdmin();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 });
 
 document.querySelector(".day[data-panel='1']").classList.add("visible");
-load();
 document.getElementById("bw-date").value = new Date().toISOString().slice(0, 10);
 if (TOKEN) loadData(); else renderLog();
 </script>
