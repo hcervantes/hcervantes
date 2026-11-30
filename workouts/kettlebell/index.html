@@ -129,17 +129,25 @@ const EXERCISES = ["Goblet squat", "Deadlift", "One-arm press", "Bent-over row",
 
 function logHTML() {
   return "<div class='day' data-panel='log'>" +
-    "<div class='day-head'><h2 style='margin:0'>My Weight Log</h2><span class='tag' id='log-who'>Hector</span></div>" +
-    "<div class='note'><strong>Who's logging?</strong> <div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem'>" +
-      "<button class='quick-user' data-user='Hector' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.45rem 1.1rem;cursor:pointer'>Hector</button>" +
-      "<button class='quick-user' data-user='Blanca' style='background:#334155;border:none;color:#e2e8f0;border-radius:999px;padding:.45rem 1.1rem;cursor:pointer'>Blanca</button></div></div>" +
-    "<div class='note'><strong>➕ Log today's lifts</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
+    "<div class='day-head'><h2 style='margin:0'>My Weight Log</h2><span class='tag' id='log-who'>not signed in</span></div>" +
+    "<div id='log-auth'>" +
+      "<div class='note'><strong>🔐 Sign in to sync your logs across all devices</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
+      "<input id='log-name' type='text' placeholder='Name (new accounts)' style='width:170px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
+      "<input id='log-email' type='email' placeholder='Email' style='width:190px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
+      "<input id='log-pass' type='password' placeholder='Password' style='width:150px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
+      "<button id='log-signup' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer'>Create account</button>" +
+      "<button id='log-signin' style='background:#334155;border:none;color:#e2e8f0;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer'>Sign in</button></div>" +
+      "<p class='progress' style='text-align:left;margin:.4rem 0 0' id='log-err'></p></div>" +
+    "</div>" +
+    "<div id='log-app' style='display:none'>" +
+      "<div class='note'><strong>➕ Log today's lifts</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
       "<select id='log-ex' style='padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
       EXERCISES.map(e => "<option>" + e + "</option>").join("") + "</select>" +
       "<input id='log-weight' type='number' step='0.5' min='0' placeholder='⚖ Weight (lb)' style='width:130px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
       "<input id='log-reps' type='number' min='0' placeholder='Reps' style='width:90px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
-      "<button id='log-add' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;font-size:1rem'>Log it</button></div>" +
-      "<p class='progress' style='text-align:left;margin:.4rem 0 0'>Enter the weight you used ⬆ then hit “Log it”.</p></div>" +
+      "<button id='log-add' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;font-size:1rem'>Log it</button>" +
+      "<button id='log-signout' style='background:#334155;border:none;color:#e2e8f0;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;float:right'>Sign out</button></div>" +
+      "<p class='progress' style='text-align:left;margin:.4rem 0 0'>Enter the weight you used ⬆ then hit “Log it”. Saved to your account.</p></div>" +
       "<div class='note'><strong>🧍 Body weight</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
       "<input id='bw-weight' type='number' step='0.1' min='0' placeholder='⚖ Your weight (lb)' style='width:170px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
       "<input id='bw-date' type='date' style='padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
@@ -148,8 +156,8 @@ function logHTML() {
       "<table style='margin-top:1rem'><thead><tr><th>Date</th><th>Exercise</th><th>Weight (lb)</th><th>Reps</th><th></th></tr></thead><tbody id='log-rows'><tr><td colspan='5' class='rest-cell'>No entries yet. Add your first lift above.</td></tr></tbody></table>" +
       "<h2 class='section'>Weigh-in history</h2><table><thead><tr><th>Date</th><th>Body weight (lb)</th><th>Change</th><th></th></tr></thead><tbody id='bw-rows'><tr><td colspan='4' class='rest-cell'>No weigh-ins yet. Log one above.</td></tr></tbody></table>" +
       "<h2 class='section'>Personal bests</h2><table><thead><tr><th>Exercise</th><th>Best weight (lb)</th><th>Last used</th></tr></thead><tbody id='log-bests'></tbody></table>" +
-      "<p class='progress'>Showing <span id='log-user-label'>Hector</span>'s log. Switch user at the top.</p>" +
-    "</div>";
+      "<p class='progress'>Showing <span id='log-user-label'></span>'s log.</p>" +
+    "</div></div>";
 }
 
 function tipsHTML() {
@@ -170,23 +178,21 @@ function tipsHTML() {
 
 app.innerHTML = dayHTML(1) + dayHTML(2) + dayHTML(3) + logHTML() + tipsHTML();
 
-/* ---- Weight log ---- */
-function curUser() { return localStorage.getItem("kb-user") || "Hector"; }
-function getEntries() {
-  return JSON.parse(localStorage.getItem("kb-log-" + curUser().toLowerCase()) || "[]");
-}
-function setEntries(rows) {
-  localStorage.setItem("kb-log-" + curUser().toLowerCase(), JSON.stringify(rows));
-}
-/* ---- Body weight ---- */
-function getWeighins() {
-  return JSON.parse(localStorage.getItem("kb-bw-" + curUser().toLowerCase()) || "[]");
-}
-function setWeighins(rows) {
-  localStorage.setItem("kb-bw-" + curUser().toLowerCase(), JSON.stringify(rows));
+/* ---- Weight log (server-synced) ---- */
+let TOKEN = localStorage.getItem("kb-token") || "";
+let LOGS = [];
+let BWS = [];
+async function api(action, data) {
+  const body = Object.assign({ action: action, token: TOKEN }, data || {});
+  const res = await fetch("api.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  return res.json();
 }
 function renderBW() {
-  const rows = getWeighins().slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const rows = BWS.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const latest = rows[rows.length - 1];
   document.getElementById("bw-latest").textContent = latest
     ? "Latest: " + latest.w + " lb on " + latest.date
@@ -201,28 +207,25 @@ function renderBW() {
       const d = Math.round((r.w - older.w) * 10) / 10;
       change = d === 0 ? "—" : (d > 0 ? "+" : "") + d + " lb";
     }
-    const del = "<button data-bwdel='" + (rows.length - 1 - i) + "' style='background:#334155;border:none;color:#f87171;border-radius:6px;padding:.25rem .6rem;cursor:pointer'>✕</button>";
-    return "<tr><td>" + r.date + "</td><td class='exercise'>" + r.w + "</td><td class='rest-cell'>" + change + "</td><td>" + del + "</td></tr>";
+    return "<tr><td>" + r.date + "</td><td class='exercise'>" + r.w + "</td><td class='rest-cell'>" + change + "</td>" +
+      "<td><button data-bwdel='" + r.id + "' style='background:#334155;border:none;color:#f87171;border-radius:6px;padding:.25rem .6rem;cursor:pointer'>✕</button></td></tr>";
   }).join("");
 }
 function renderLog() {
-  const u = curUser();
-  document.getElementById("log-who").textContent = u;
-  document.getElementById("log-user-label").textContent = u;
-  document.querySelectorAll(".quick-user").forEach(b => {
-    const on = b.dataset.user === u;
-    b.style.background = on ? "#0ea5e9" : "#334155";
-    b.style.color = on ? "#082f49" : "#e2e8f0";
-    b.style.fontWeight = on ? "600" : "400";
-  });
-  const rows = getEntries();
+  const name = localStorage.getItem("kb-name") || "";
+  const authed = !!TOKEN;
+  document.getElementById("log-auth").style.display = authed ? "none" : "";
+  document.getElementById("log-app").style.display = authed ? "" : "none";
+  document.getElementById("log-who").textContent = authed ? name : "not signed in";
+  document.getElementById("log-user-label").textContent = authed ? name + "'s" : "";
+  if (!authed) return;
   const tb = document.getElementById("log-rows");
-  tb.innerHTML = rows.length ? rows.map((r, i) =>
+  tb.innerHTML = LOGS.length ? LOGS.map(r =>
     "<tr><td>" + r.date + "</td><td class='exercise'>" + r.ex + "</td><td>" + r.w + "</td><td>" + r.reps + "</td>" +
-    "<td><button data-del='" + i + "' style='background:#334155;border:none;color:#f87171;border-radius:6px;padding:.25rem .6rem;cursor:pointer'>✕</button></td></tr>"
+    "<td><button data-del='" + r.id + "' style='background:#334155;border:none;color:#f87171;border-radius:6px;padding:.25rem .6rem;cursor:pointer'>✕</button></td></tr>"
   ).join("") : "<tr><td colspan='5' class='rest-cell'>No entries yet. Add your first lift above.</td></tr>";
   const bests = {};
-  rows.forEach(r => {
+  LOGS.forEach(r => {
     if (!bests[r.ex] || r.w > bests[r.ex].w) bests[r.ex] = r;
   });
   const bt = document.getElementById("log-bests");
@@ -231,38 +234,51 @@ function renderLog() {
     : "<tr><td colspan='3' class='rest-cell'>Add entries to see your PRs here.</td></tr>";
   renderBW();
 }
+async function loadData() {
+  const r = await api("getdata");
+  if (r.ok) { LOGS = r.logs || []; BWS = r.weighins || []; renderLog(); }
+  else { TOKEN = ""; localStorage.removeItem("kb-token"); renderLog(); }
+}
+async function doAuth(action) {
+  const email = document.getElementById("log-email").value.trim();
+  const password = document.getElementById("log-pass").value;
+  const name = document.getElementById("log-name").value.trim() || email.split("@")[0];
+  const err = document.getElementById("log-err");
+  err.textContent = "Working…";
+  const r = await api(action, { email: email, password: password, name: name });
+  if (r.ok) {
+    TOKEN = r.token; localStorage.setItem("kb-token", TOKEN);
+    localStorage.setItem("kb-name", r.name || name);
+    err.textContent = "";
+    document.getElementById("log-pass").value = "";
+    await loadData();
+  } else {
+    err.textContent = r.error || "Something went wrong. Try again.";
+  }
+}
 document.addEventListener("click", e => {
-  if (e.target.classList.contains("quick-user")) {
-    localStorage.setItem("kb-user", e.target.dataset.user);
+  if (e.target.id === "log-signup") { doAuth("signup"); }
+  else if (e.target.id === "log-signin") { doAuth("signin"); }
+  else if (e.target.id === "log-signout") {
+    api("signout").catch(() => {});
+    TOKEN = ""; LOGS = []; BWS = [];
+    localStorage.removeItem("kb-token");
     renderLog();
   } else if (e.target.id === "log-add") {
     const ex = document.getElementById("log-ex").value;
     const w = parseFloat(document.getElementById("log-weight").value);
     const reps = parseInt(document.getElementById("log-reps").value, 10) || "";
     if (!w || w <= 0) { alert("Enter a weight."); return; }
-    const rows = getEntries();
-    rows.unshift({ date: new Date().toISOString().slice(0, 10), ex: ex, w: w, reps: reps });
-    setEntries(rows);
-    document.getElementById("log-weight").value = "";
-    document.getElementById("log-reps").value = "";
-    renderLog();
+    api("addlog", { ex: ex, w: w, reps: reps }).then(r => { if (r.ok) { document.getElementById("log-weight").value = ""; document.getElementById("log-reps").value = ""; loadData(); } });
   } else if (e.target.id === "bw-add") {
     const w = parseFloat(document.getElementById("bw-weight").value);
     const d = document.getElementById("bw-date").value || new Date().toISOString().slice(0, 10);
     if (!w || w <= 0) { alert("Enter your body weight."); return; }
-    const rows = getWeighins();
-    rows.push({ date: d, w: w });
-    setWeighins(rows);
-    document.getElementById("bw-weight").value = "";
-    renderBW();
+    api("addbw", { w: w, date: d }).then(r => { if (r.ok) { document.getElementById("bw-weight").value = ""; loadData(); } });
   } else if (e.target.dataset.bwdel !== undefined) {
-    const rows = getWeighins();
-    rows.splice(parseInt(e.target.dataset.bwdel, 10), 1);
-    setWeighins(rows); renderBW();
+    api("delbw", { id: parseInt(e.target.dataset.bwdel, 10) }).then(r => { if (r.ok) loadData(); });
   } else if (e.target.dataset.del !== undefined) {
-    const rows = getEntries();
-    rows.splice(parseInt(e.target.dataset.del, 10), 1);
-    setEntries(rows); renderLog();
+    api("dellog", { id: parseInt(e.target.dataset.del, 10) }).then(r => { if (r.ok) loadData(); });
   }
 });
 
@@ -309,8 +325,8 @@ buttons.forEach(btn => {
 
 document.querySelector(".day[data-panel='1']").classList.add("visible");
 load();
-renderLog();
 document.getElementById("bw-date").value = new Date().toISOString().slice(0, 10);
+if (TOKEN) loadData(); else renderLog();
 </script>
 </body>
 </html>
