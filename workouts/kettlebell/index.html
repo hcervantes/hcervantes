@@ -139,7 +139,13 @@ function logHTML() {
       "<input id='log-reps' type='number' min='0' placeholder='Reps' style='width:90px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
       "<button id='log-add' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;font-size:1rem'>Log it</button></div>" +
       "<p class='progress' style='text-align:left;margin:.4rem 0 0'>Enter the weight you used ⬆ then hit “Log it”.</p></div>" +
+      "<div class='note'><strong>🧍 Body weight</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
+      "<input id='bw-weight' type='number' step='0.1' min='0' placeholder='⚖ Your weight (lb)' style='width:170px;padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
+      "<input id='bw-date' type='date' style='padding:.55rem;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0'>" +
+      "<button id='bw-add' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer;font-size:1rem'>Log weigh-in</button></div>" +
+      "<p class='progress' style='text-align:left;margin:.4rem 0 0' id='bw-latest'></p></div>" +
       "<table style='margin-top:1rem'><thead><tr><th>Date</th><th>Exercise</th><th>Weight (lb)</th><th>Reps</th><th></th></tr></thead><tbody id='log-rows'><tr><td colspan='5' class='rest-cell'>No entries yet. Add your first lift above.</td></tr></tbody></table>" +
+      "<h2 class='section'>Weigh-in history</h2><table><thead><tr><th>Date</th><th>Body weight (lb)</th><th>Change</th><th></th></tr></thead><tbody id='bw-rows'><tr><td colspan='4' class='rest-cell'>No weigh-ins yet. Log one above.</td></tr></tbody></table>" +
       "<h2 class='section'>Personal bests</h2><table><thead><tr><th>Exercise</th><th>Best weight (lb)</th><th>Last used</th></tr></thead><tbody id='log-bests'></tbody></table>" +
       "<p class='progress'>Showing <span id='log-user-label'>Hector</span>'s log. Switch user at the top.</p>" +
     "</div>";
@@ -171,6 +177,33 @@ function getEntries() {
 function setEntries(rows) {
   localStorage.setItem("kb-log-" + curUser().toLowerCase(), JSON.stringify(rows));
 }
+/* ---- Body weight ---- */
+function getWeighins() {
+  return JSON.parse(localStorage.getItem("kb-bw-" + curUser().toLowerCase()) || "[]");
+}
+function setWeighins(rows) {
+  localStorage.setItem("kb-bw-" + curUser().toLowerCase(), JSON.stringify(rows));
+}
+function renderBW() {
+  const rows = getWeighins().slice().sort((a, b) => a.date < b.date ? -1 : 1);
+  const latest = rows[rows.length - 1];
+  document.getElementById("bw-latest").textContent = latest
+    ? "Latest: " + latest.w + " lb on " + latest.date
+    : "Log your first weigh-in above.";
+  const tb = document.getElementById("bw-rows");
+  if (!rows.length) { tb.innerHTML = "<tr><td colspan='4' class='rest-cell'>No weigh-ins yet. Log one above.</td></tr>"; return; }
+  const rev = rows.slice().reverse();
+  tb.innerHTML = rev.map((r, i) => {
+    const older = rev[i + 1];
+    let change = "";
+    if (older) {
+      const d = Math.round((r.w - older.w) * 10) / 10;
+      change = d === 0 ? "—" : (d > 0 ? "+" : "") + d + " lb";
+    }
+    const del = "<button data-bwdel='" + (rows.length - 1 - i) + "' style='background:#334155;border:none;color:#f87171;border-radius:6px;padding:.25rem .6rem;cursor:pointer'>✕</button>";
+    return "<tr><td>" + r.date + "</td><td class='exercise'>" + r.w + "</td><td class='rest-cell'>" + change + "</td><td>" + del + "</td></tr>";
+  }).join("");
+}
 function renderLog() {
   const u = curUser();
   document.getElementById("log-who").textContent = u;
@@ -195,6 +228,7 @@ function renderLog() {
   bt.innerHTML = Object.keys(bests).length
     ? Object.entries(bests).map(([ex, r]) => "<tr><td class='exercise'>" + ex + "</td><td>" + r.w + "</td><td class='rest-cell'>" + r.date + "</td></tr>").join("")
     : "<tr><td colspan='3' class='rest-cell'>Add entries to see your PRs here.</td></tr>";
+  renderBW();
 }
 document.addEventListener("click", e => {
   if (e.target.classList.contains("quick-user")) {
@@ -211,6 +245,19 @@ document.addEventListener("click", e => {
     document.getElementById("log-weight").value = "";
     document.getElementById("log-reps").value = "";
     renderLog();
+  } else if (e.target.id === "bw-add") {
+    const w = parseFloat(document.getElementById("bw-weight").value);
+    const d = document.getElementById("bw-date").value || new Date().toISOString().slice(0, 10);
+    if (!w || w <= 0) { alert("Enter your body weight."); return; }
+    const rows = getWeighins();
+    rows.push({ date: d, w: w });
+    setWeighins(rows);
+    document.getElementById("bw-weight").value = "";
+    renderBW();
+  } else if (e.target.dataset.bwdel !== undefined) {
+    const rows = getWeighins();
+    rows.splice(parseInt(e.target.dataset.bwdel, 10), 1);
+    setWeighins(rows); renderBW();
   } else if (e.target.dataset.del !== undefined) {
     const rows = getEntries();
     rows.splice(parseInt(e.target.dataset.del, 10), 1);
@@ -262,6 +309,7 @@ buttons.forEach(btn => {
 document.querySelector(".day[data-panel='1']").classList.add("visible");
 load();
 renderLog();
+document.getElementById("bw-date").value = new Date().toISOString().slice(0, 10);
 </script>
 </body>
 </html>
