@@ -16,7 +16,9 @@ foreach ($kbCredFiles as $kbCredFile) {
     break;
   }
 }
-if (!defined('KB_DB_HOST')) define('KB_DB_HOST', 'srv1147.hstgr.io');
+/* Scripts on the same server as the database must connect via localhost.
+   The hstgr.io hostname is for external connections only. */
+if (!defined('KB_DB_HOST')) define('KB_DB_HOST', 'localhost');
 if (!defined('KB_DB_NAME')) define('KB_DB_NAME', 'u638738694_hcervantes');
 if (!defined('KB_DB_USER')) define('KB_DB_USER', 'u638738694_hcervantes');
 if (!defined('KB_DB_PORT')) define('KB_DB_PORT', '3306');
