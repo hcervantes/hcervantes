@@ -1,19 +1,20 @@
 <?php
 /* Kettlebell app config. The database password lives in db_credentials.php,
-   kept OUTSIDE this repo. This file searches these locations in order:
-   1. /home/u638738694/secure/db_credentials.php
-   2. /files/secure/db_credentials.php
-   3. db_credentials.php next to this file (gitignored)
-   That file should contain:
-     <?php define('KB_DB_PASS', 'your-db-password');
-*/
+   kept OUTSIDE this repo. Candidate locations are tried in order; the first
+   one that exists and is readable is used. */
+$kbDocRoot = isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : '';
 $kbCredFiles = [
   '/home/u638738694/secure/db_credentials.php',
   '/files/secure/db_credentials.php',
+  $kbDocRoot ? $kbDocRoot . '/../secure/db_credentials.php' : '/dev/null',
   __DIR__ . '/db_credentials.php',
 ];
 foreach ($kbCredFiles as $kbCredFile) {
-  if (file_exists($kbCredFile)) { require $kbCredFile; define('KB_DB_CRED_FILE', $kbCredFile); break; }
+  if ($kbCredFile && file_exists($kbCredFile) && is_readable($kbCredFile)) {
+    require $kbCredFile;
+    define('KB_DB_CRED_FILE', $kbCredFile);
+    break;
+  }
 }
 if (!defined('KB_DB_HOST')) define('KB_DB_HOST', 'srv1147.hstgr.io');
 if (!defined('KB_DB_NAME')) define('KB_DB_NAME', 'u638738694_hcervantes');
