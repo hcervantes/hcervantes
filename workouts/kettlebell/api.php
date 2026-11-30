@@ -31,6 +31,51 @@ function user_from_token($token) {
 }
 
 try {
+  if ($action === 'requestreset') {
+    $email = strtolower(trim(isset($in['email']) ? $in['email'] : ''));
+    db()->exec("CREATE TABLE IF NOT EXISTS kb_resets (
+      token VARCHAR(64) PRIMARY KEY,
+      user_id INT NOT NULL,
+      expires DATETIME NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      INDEX (user_id)
+    ) ENGINE=InnoDB");
+    $st = db()->prepare('SELECT id FROM kb_users WHERE email = ?');
+    $st->execute([$email]);
+    $u = $st->fetch();
+    if ($u) {
+      $t = bin2hex(random_bytes(32));
+      $st = db()->prepare('INSERT INTO kb_resets (token, user_id, expires) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))');
+      $st->execute([$t, $u['id']]);
+      $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+      $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'www.hcervantes.com';
+      $link = $scheme . '://' . $host . dirname($_SERVER['SCRIPT_NAME']) . '/reset.html?email=' . urlencode($email) . '&token=' . $t;
+      $subject = 'Your workout site password reset';
+      $body = "Hi!\n\nSomeone (hopefully you) asked to reset the password for " . $email . ".\n\nOpen this link within one hour to choose a new password:\n" . $link . "\n\nIf you didn't request this, you can ignore this email.";
+      $headers = 'From: no-reply@hcervantes.com' . "\r\n" . 'Content-Type: text/plain; charset=utf-8';
+      @mail($email, $subject, $body, $headers);
+    }
+    out(['ok' => true]); // same response either way, so nobody can probe which emails exist
+  }
+
+  if ($action === 'doreset') {
+    $email = strtolower(trim(isset($in['email']) ? $in['email'] : ''));
+    $rtoken = isset($in['reset_token']) ? (string)$in['reset_token'] : '';
+    $password = (string)(isset($in['password']) ? $in['password'] : '');
+    if (strlen($password) < 6) fail('Password must be at least 6 characters.');
+    $st = db()->prepare('SELECT r.user_id FROM kb_resets r JOIN kb_users u ON u.id = r.user_id WHERE r.token = ? AND u.email = ? AND r.expires > NOW()');
+    $st->execute([$rtoken, $email]);
+    $u = $st->fetch();
+    if (!$u) fail('This reset link is invalid or has expired. Request a new one.');
+    $st = db()->prepare('UPDATE kb_users SET pass_hash = ? WHERE id = ?');
+    $st->execute([password_hash($password, PASSWORD_DEFAULT), $u['user_id']]);
+    $st = db()->prepare('DELETE FROM kb_resets WHERE token = ?');
+    $st->execute([$rtoken]);
+    $st = db()->prepare('DELETE FROM kb_tokens WHERE user_id = ?');
+    $st->execute([$u['user_id']]);
+    out(['ok' => true]);
+  }
+
   if ($action === 'signup') {
     $email = strtolower(trim(isset($in['email']) ? $in['email'] : ''));
     $password = (string)(isset($in['password']) ? $in['password'] : '');

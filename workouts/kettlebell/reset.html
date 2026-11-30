@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reset Password</title>
+<style>
+  :root { font-family: Inter, system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: #0f172a; color: #e2e8f0; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+  .box { background: #1e293b; border-radius: 12px; padding: 2rem; max-width: 420px; width: 90%; box-shadow: 0 2px 10px #0006; }
+  h1 { font-size: 1.3rem; margin: 0 0 1rem; }
+  input { width: 100%; padding: .6rem; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; margin-bottom: .8rem; box-sizing: border-box; }
+  button { background: #0ea5e9; border: none; color: #082f49; font-weight: 600; border-radius: 999px; padding: .6rem 1.3rem; cursor: pointer; width: 100%; }
+  p { font-size: .88rem; color: #94a3b8; }
+  a { color: #7dd3fc; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>🔐 Reset your password</h1>
+  <div id="stage-email">
+    <p>Enter the email you signed up with and we'll send you a reset link.</p>
+    <input id="email" type="email" placeholder="Email">
+    <button id="send">Send reset link</button>
+  </div>
+  <div id="stage-new" style="display:none">
+    <p>Choose a new password for <b id="who"></b>.</p>
+    <input id="pass1" type="password" placeholder="New password">
+    <input id="pass2" type="password" placeholder="Repeat new password">
+    <button id="set">Set new password</button>
+  </div>
+  <p id="msg"></p>
+  <p><a href="index.html">← Back to the workout plan</a></p>
+</div>
+<script>
+async function api(action, data) {
+  const res = await fetch("api.php", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ action: action }, data || {})) });
+  return res.json();
+}
+const params = new URLSearchParams(location.search);
+const stageEmail = document.getElementById("stage-email");
+const stageNew = document.getElementById("stage-new");
+const msg = document.getElementById("msg");
+if (params.get("email") && params.get("token")) {
+  stageEmail.style.display = "none";
+  stageNew.style.display = "";
+  document.getElementById("who").textContent = params.get("email");
+}
+document.getElementById("send").addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+  if (!email) { msg.textContent = "Enter your email."; return; }
+  msg.textContent = "Working…";
+  const r = await api("requestreset", { email: email });
+  if (r.ok) msg.textContent = "If that email has an account, a reset link is on its way. Check your inbox (and spam folder).";
+  else msg.textContent = r.error || "Something went wrong.";
+});
+document.getElementById("set").addEventListener("click", async () => {
+  const p1 = document.getElementById("pass1").value, p2 = document.getElementById("pass2").value;
+  if (p1 !== p2) { msg.textContent = "Passwords don't match."; return; }
+  msg.textContent = "Working…";
+  const r = await api("doreset", { email: params.get("email"), reset_token: params.get("token"), password: p1 });
+  if (r.ok) { msg.textContent = "Password updated! You can now sign in with your new password."; stageNew.style.display = "none"; }
+  else msg.textContent = r.error || "Something went wrong.";
+});
+</script>
+</body>
+</html>
