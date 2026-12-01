@@ -88,7 +88,8 @@ const V = {
   renegade: "https://www.youtube.com/watch?v=_I98ircIcpE",
   twist: "https://www.youtube.com/watch?v=PkGPokybYaU"
 };
-const RESTS = { "Goblet squat": 90, "Deadlift": 90, "One-arm press": 90, "Bent-over row": 60, "Swing": 60, "Clean": 75, "Snatch": 90, "Turkish get-up": 120, "Circuit (bell used)": 45 };
+const RESTS = { "Goblet squat": 90, "Deadlift": 90, "One-arm press": 90, "Bent-over row": 60, "Swing": 60, "Clean": 75, "One-arm swing": 60, "Snatch": 90, "Turkish get-up": 120, "Circuit (bell used)": 45, "Push-up": 45, "Renegade row": 45, "Farmer's carry": 60, "Russian twist": 45 };
+function canon(name) { return name.replace(/^Kettlebell /, "").replace(/\s*\(.*\)/, "").trim(); }
 
 const DAYS = {
   1: {
@@ -128,7 +129,7 @@ const DAYS = {
   }
 };
 
-const EXERCISES = ["Goblet squat", "Deadlift", "One-arm press", "Bent-over row", "Swing", "Clean", "Snatch", "Turkish get-up", "Circuit (bell used)"];
+const EXERCISES = ["Goblet squat", "Deadlift", "One-arm press", "Bent-over row", "Swing", "One-arm swing", "Clean", "Snatch", "Turkish get-up", "Renegade row", "Farmer's carry", "Push-up", "Russian twist", "Circuit (bell used)"];
 const app = document.getElementById("app");
 
 function dayHTML(n) {
@@ -136,17 +137,22 @@ function dayHTML(n) {
   const rows = d.rows.map((r, i) =>
     "<tr>" +
     "<td class='checkbox-cell'><input type='checkbox' data-day='" + n + "' data-row='" + i + "'></td>" +
-    "<td class='exercise'>" + r[0] + "</td>" +
+    "<td class='exercise'>" + r[0] +
+      "<div class='rest-cell inline-last' data-ex='" + canon(r[0]) + "' style='font-size:.72rem;font-weight:400'></div></td>" +
     "<td>" + (r[1] ? "<a href='" + r[1] + "' target='_blank' rel='noopener'>▶ Video demo</a>" : "<span class='rest-cell'>no bell needed</span>") + "</td>" +
     "<td>" + r[2] + "</td>" +
-    "<td class='rest-cell'>" + r[3] + "</td></tr>"
+    "<td class='rest-cell'>" + r[3] + "</td>" +
+    "<td><input class='in-w' type='number' step='0.5' min='0' placeholder='⚖' style='width:70px;padding:.35rem' data-ex='" + canon(r[0]) + "'></td>" +
+    "<td><input class='in-r' type='number' min='0' placeholder='reps' style='width:56px;padding:.35rem' data-ex='" + canon(r[0]) + "'></td>" +
+    "<td><button class='btn-inline' data-logset='" + canon(r[0]) + "' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.35rem .8rem;cursor:pointer;font-size:.78rem'>Log set</button></td></tr>"
   ).join("");
   return "<div class='day' data-panel='" + n + "'>" +
     "<div class='day-head'><h2 style='margin:0'>Day " + n + "</h2><span class='tag'>" + d.tag + "</span></div>" +
     "<div class='note'><strong>Warm-up (~5 min):</strong> " + d.warmup + "</div>" +
     (d.note ? "<div class='note'>" + d.note + "</div>" : "") +
-    "<table><thead><tr><th></th><th>Exercise</th><th>Demo</th><th>" + (n == 3 ? "Reps" : "Sets × Reps") + "</th><th>Rest</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+    "<table><thead><tr><th></th><th>Exercise</th><th>Demo</th><th>" + (n == 3 ? "Reps" : "Sets × Reps") + "</th><th>Rest</th><th>Weight</th><th>Reps done</th><th></th></tr></thead><tbody>" + rows + "</tbody></table>" +
     "<p class='progress' data-progress='" + n + "'></p>" +
+    "<p class='progress' id='inline-msg-" + n + "'></p>" +
     "<div class='note'><label for='note-" + n + "'><strong>📝 Session notes</strong></label>" +
     "<textarea id='note-" + n + "' rows='2' placeholder='How did it feel? Loads used, aches, PRs...'></textarea>" +
     "<div style='margin-top:.5rem'><button class='btn-ghost' data-savenote='" + n + "'>Save note</button> <span id='note-saved-" + n + "' class='rest-cell'></span></div></div>" +
@@ -391,6 +397,7 @@ function renderLog() {
   renderBW();
   renderCalendar();
   renderCharts();
+  renderInlineHints();
 }
 async function loadData() {
   const r = await api("getdata");
@@ -409,6 +416,23 @@ function applyCompletions() {
     b.closest("tr").classList.toggle("done", b.checked);
   });
   [1, 2, 3].forEach(d => updateProgress(d, false));
+  renderInlineHints();
+}
+function renderInlineHints() {
+  const c = u();
+  document.querySelectorAll(".inline-last").forEach(el => {
+    const ex = el.dataset.ex;
+    const last = LOGS.find(r => r.ex === ex);
+    el.textContent = last
+      ? "Last: " + disp(last.w) + " " + c.label + (last.reps ? " × " + last.reps : "") + " (" + last.date.slice(5) + ")"
+      : "";
+  });
+  document.querySelectorAll(".in-w").forEach(el => {
+    if (document.activeElement !== el && !el.value) {
+      const last = LOGS.find(r => r.ex === el.dataset.ex);
+      if (last) el.placeholder = "⚖ " + disp(last.w) + " " + c.label;
+    }
+  });
 }
 function loadNotes() {
   const today = new Date().toISOString().slice(0, 10);
@@ -469,6 +493,26 @@ document.addEventListener("click", e => {
   }
   else if (e.target.dataset.bwdel !== undefined) { api("delbw", { id: parseInt(e.target.dataset.bwdel, 10) }).then(r => { if (r.ok) loadData(); }); }
   else if (e.target.dataset.del !== undefined) { api("dellog", { id: parseInt(e.target.dataset.del, 10) }).then(r => { if (r.ok) loadData(); }); }
+  else if (e.target.dataset.logset !== undefined) {
+    const ex = e.target.dataset.logset;
+    const c = u();
+    const row = e.target.closest("tr");
+    const wEl = row.querySelector(".in-w"), rEl = row.querySelector(".in-r");
+    const w = parseFloat(wEl.value) / c.f;
+    const reps = parseInt(rEl.value, 10) || "";
+    if (!w || w <= 0) { alert("Enter the weight you used (next to the exercise)."); return; }
+    if (!TOKEN) { alert("Sign in on the My Log tab to save your sets."); return; }
+    api("addlog", { ex: ex, w: w, reps: reps }).then(r => {
+      if (r.ok) {
+        const msg = document.getElementById("inline-msg-" + e.target.closest(".day").dataset.panel);
+        msg.textContent = "✅ " + ex + " logged: " + disp(w) + " " + c.label + (reps ? " × " + reps : "") + ". Rest timer started.";
+        setTimeout(() => msg.textContent = "", 4000);
+        rEl.value = "";
+        startTimer(RESTS[ex] || 60);
+        loadData();
+      }
+    });
+  }
   else if (e.target.dataset.savenote !== undefined) {
     const d = e.target.dataset.savenote;
     const text = document.getElementById("note-" + d).value;
