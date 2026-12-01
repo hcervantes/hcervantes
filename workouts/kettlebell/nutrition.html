@@ -29,7 +29,7 @@
 <header>
   <h1>🥗 7-Day High-Protein Meal Plan</h1>
   <p>Roughly 150-180 g protein per day to support your kettlebell training. Adjust portions to ~0.7-1 g protein per lb bodyweight.</p>
-</header>
+<p style="margin-top:1rem"><button class="kb-auth-btn" style="background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer">Log in</button></p>\n</header>
 <nav>
   <a href="index.html">← Workout Plan</a>
   <a class="active" href="nutrition.html">Nutrition</a>
@@ -62,5 +62,16 @@
 <li>Swap any protein for what's on sale; keep the grams roughly the same.</li>
 </ul>
 </main>
-</body>
+\n<script>
+(function(){
+  var b=document.querySelector(".kb-auth-btn");
+  function t(){return localStorage.getItem("kb-token");}
+  function paint(){ if(t()){ b.textContent="Log out ("+(localStorage.getItem("kb-name")||"")+")"; b.style.background="#334155"; b.style.color="#e2e8f0";} else { b.textContent="Log in"; b.style.background="#0ea5e9"; b.style.color="#082f49"; } }
+  b.addEventListener("click",function(){
+    if(t()){ localStorage.removeItem("kb-token"); paint(); }
+    else { location.href="index.html"; }
+  });
+  paint();
+})();
+<\/script>\n</body>
 </html>

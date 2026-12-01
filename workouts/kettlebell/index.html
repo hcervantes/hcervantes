@@ -61,6 +61,7 @@
 <header>
   <h1>🏋️ 3-Day Kettlebell Plan</h1>
   <p>Pick today's session below. Each exercise links to a video demo. Tick the boxes as you finish.</p>
+  <button id="auth-header-btn" class="btn" style="margin-top:1rem">Log in</button>
 </header>
 <nav>
   <button class="active" data-day="1">Day 1 · Grind Strength</button>
@@ -370,6 +371,7 @@ function renderBW() {
 function renderLog() {
   const name = localStorage.getItem("kb-name") || "";
   const authed = !!TOKEN;
+  renderHeaderAuth();
   document.getElementById("log-auth").style.display = authed ? "none" : "";
   document.getElementById("log-app").style.display = authed ? "" : "none";
   document.getElementById("log-who").textContent = authed ? name : "not signed in";
@@ -551,6 +553,23 @@ async function loadAdmin() {
   ).join("");
 }
 
+function renderHeaderAuth() {
+  const b = document.getElementById("auth-header-btn");
+  if (TOKEN) { b.textContent = "Log out (" + (localStorage.getItem("kb-name") || "") + ")"; b.classList.add("btn-ghost"); b.classList.remove("btn"); }
+  else { b.textContent = "Log in"; b.classList.add("btn"); b.classList.remove("btn-ghost"); }
+}
+document.getElementById("auth-header-btn").addEventListener("click", async () => {
+  if (TOKEN) {
+    api("signout").catch(() => {});
+    TOKEN = ""; LOGS = []; BWS = []; COMPLETIONS = {};
+    localStorage.removeItem("kb-token");
+    renderLog();
+    renderHeaderAuth();
+  } else {
+    document.querySelector("nav button[data-day='log']").click();
+  }
+});
+
 const buttons = document.querySelectorAll("nav button");
 buttons.forEach(btn => {
   btn.addEventListener("click", () => {
@@ -565,6 +584,7 @@ buttons.forEach(btn => {
 
 document.querySelector(".day[data-panel='1']").classList.add("visible");
 document.getElementById("bw-date").value = new Date().toISOString().slice(0, 10);
+renderHeaderAuth();
 if (TOKEN) loadData(); else renderLog();
 </script>
 </body>
