@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Deploy files via FTP-SSL
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.1
         with:
           server: ${{ secrets.FTP_SERVER }}        # e.g. ftp.hostinger.com or your account's host from hPanel
           username: ${{ secrets.FTP_USERNAME }}
