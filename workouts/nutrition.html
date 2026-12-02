@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<title>High-Protein Meal Plan</title>
+<style>
+  :root { font-family: Inter, system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { background: linear-gradient(135deg, #1e293b, #16a34a); padding: 2.2rem 1rem 2.8rem; text-align: center; }
+  header h1 { margin: 0 0 .4rem; font-size: 1.9rem; letter-spacing: -.02em; }
+  header p { margin: 0; color: #cbd5e1; max-width: 640px; margin-inline: auto; }
+  nav { position: sticky; top: 0; background: #0b1220ee; backdrop-filter: blur(6px); display: flex; justify-content: center; gap: .5rem; padding: .7rem 1rem; flex-wrap: wrap; z-index: 5; }
+  nav button { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 999px; padding: .45rem 1.1rem; font-size: .9rem; cursor: pointer; }
+  nav button.active { background: #16a34a; border-color: #16a34a; color: #052e16; font-weight: 600; }
+  nav a { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 999px; padding: .45rem 1.1rem; font-size: .9rem; text-decoration: none; }
+  main { max-width: 880px; margin: 0 auto; padding: 1.2rem 1rem 4rem; }
+  .card { background: #1e293b; border-radius: 12px; padding: 1rem 1.2rem; margin: 1rem 0; box-shadow: 0 2px 10px #0006; }
+  .card h3 { margin: 0 0 .5rem; color: #86efac; }
+  .tag { background: #14532d; color: #86efac; font-size: .78rem; font-weight: 600; padding: .25rem .7rem; border-radius: 999px; }
+  .day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .5rem; }
+  ul, p.body { padding-left: 1.2rem; color: #cbd5e1; font-size: .92rem; line-height: 1.6; margin: .3rem 0 0; }
+  ul { list-style: none; }
+  .note { background: #1e293b; border-left: 4px solid #16a34a; border-radius: 8px; padding: .8rem 1rem; margin: 1rem 0; font-size: .9rem; color: #cbd5e1; }
+  h2.section { margin: 2.2rem 0 .4rem; color: #86efac; text-transform: uppercase; letter-spacing: .05em; font-size: .85rem; }
+  .week { display: none; } .week.visible { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍱 3-Week High-Protein Meal Plan</h1>
+  <p>Roughly 150-180 g protein per day to support your training. Rotate weeks with the W1 / W2 / W3 tabs so meals never get boring. Adjust portions to ~0.7-1 g protein per lb bodyweight.</p>
+  <p style='margin-top:1rem'><button class='kb-auth-btn' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.55rem 1.3rem;cursor:pointer'>Log in</button></p>
+</header>
+<nav>
+  <a href="index.html">← Workout Planner</a>
+  <button class='wtab active' data-w='1'>W1</button>
+  <button class='wtab' data-w='2'>W2</button>
+  <button class='wtab' data-w='3'>W3</button>
+</nav>
+<main>
+<div class='note'><strong>Staples to buy:</strong> chicken thighs &amp; breasts, ground turkey, lean beef, eggs, Greek yogurt, cottage cheese, canned tuna &amp; salmon, cod, shrimp, black beans, lentils, oats, quinoa, rice, tortillas, protein powder, peanut butter, mixed veggies, potatoes, fruit.</div>
+<div class='week visible' id='week-1'>
+<h2 class='section'>Week 1</h2>
+<div class='card'><div class='day-head'><h3>Monday</h3><span class='tag'>~160 g protein</span></div><ul><li><b>Breakfast:</b> Greek yogurt power bowl</li><li><b>Lunch:</b> Turkey taco bowl</li><li><b>Dinner:</b> Honey-garlic chicken thighs with rice & broccoli</li><li><b>Snack:</b> 2 hard-boiled eggs + apple</li></ul></div>
+<div class='card'><div class='day-head'><h3>Tuesday</h3><span class='tag'>~155 g protein</span></div><ul><li><b>Breakfast:</b> 4-egg veggie scramble with cheddar</li><li><b>Lunch:</b> Tuna salad wrap (2 cans) with side salad</li><li><b>Dinner:</b> Turkey meatballs over zucchini noodles</li><li><b>Snack:</b> Cottage cheese + pineapple</li></ul></div>
+<div class='card'><div class='day-head'><h3>Wednesday</h3><span class='tag'>~165 g protein</span></div><ul><li><b>Breakfast:</b> Protein oatmeal</li><li><b>Lunch:</b> Leftover turkey meatballs + rice</li><li><b>Dinner:</b> Baked salmon with sweet potato & asparagus</li><li><b>Snack:</b> Protein shake + banana</li></ul></div>
+<div class='card'><div class='day-head'><h3>Thursday</h3><span class='tag'>~155 g protein</span></div><ul><li><b>Breakfast:</b> Smoked salmon bagel with cream cheese + 2 eggs</li><li><b>Lunch:</b> Chicken burrito bowl</li><li><b>Dinner:</b> Beef & lentil chili</li><li><b>Snack:</b> Greek yogurt with honey</li></ul></div>
+<div class='card'><div class='day-head'><h3>Friday</h3><span class='tag'>~160 g protein</span></div><ul><li><b>Breakfast:</b> 4-egg scramble with black beans & salsa</li><li><b>Lunch:</b> Leftover beef & lentil chili</li><li><b>Dinner:</b> Garlic-butter shrimp over quinoa with green beans</li><li><b>Snack:</b> Peanut butter protein shake</li></ul></div>
+<div class='card'><div class='day-head'><h3>Saturday</h3><span class='tag'>~150 g protein</span></div><ul><li><b>Breakfast:</b> Protein pancakes with Greek yogurt drizzle</li><li><b>Lunch:</b> Chicken Caesar wrap</li><li><b>Dinner:</b> Grilled steak with roasted potatoes & salad</li><li><b>Snack:</b> Almonds + string cheese</li></ul></div>
+<div class='card'><div class='day-head'><h3>Sunday</h3><span class='tag'>~150 g protein</span></div><ul><li><b>Breakfast:</b> Greek yogurt power bowl</li><li><b>Lunch:</b> Tuna melt with tomato soup</li><li><b>Dinner:</b> Slow-cooker shredded chicken tacos</li><li><b>Snack:</b> Cottage cheese + berries</li></ul></div>
+</div>
+<div class='week' id='week-2'>
+<h2 class='section'>Week 2</h2>
+<div class='card'><div class='day-head'><h3>Monday</h3><span class='tag'>~160 g protein</span></div><ul><li><b>Breakfast:</b> Cottage cheese bowl with peaches & almonds</li><li><b>Lunch:</b> Chicken shawarma wrap</li><li><b>Dinner:</b> Baked cod with lemon-herb rice & green beans</li><li><b>Snack:</b> Protein shake</li></ul></div>
+<div class='card'><div class='day-head'><h3>Tuesday</h3><span class='tag'>~155 g protein</span></div><ul><li><b>Breakfast:</b> Spinach & feta omelet (4 eggs)</li><li><b>Lunch:</b> Steak salad with balsamic & quinoa</li><li><b>Dinner:</b> Turkey chili with black beans</li><li><b>Snack:</b> Hard-boiled eggs + orange</li></ul></div>
+<div class='card'><div class='day-head'><h3>Wednesday</h3><span class='tag'>~165 g protein</span></div><ul><li><b>Breakfast:</b> Overnight oats with protein powder & berries</li><li><b>Lunch:</b> Leftover turkey chili + cornbread</li><li><b>Dinner:</b> Pork tenderloin with roasted vegetables</li><li><b>Snack:</b> Greek yogurt + granola</li></ul></div>
+<div class='card'><div class='day-head'><h3>Thursday</h3><span class='tag'>~155 g protein</span></div><ul><li><b>Breakfast:</b> Breakfast burrito with eggs, turkey sausage & cheese</li><li><b>Lunch:</b> Mediterranean tuna pasta salad</li><li><b>Dinner:</b> Lemon-thyme chicken thighs with couscous</li><li><b>Snack:</b> Cottage cheese + cucumber</li></ul></div>
+<div class='card'><div class='day-head'><h3>Friday</h3><span class='tag'>~160 g protein</span></div><ul><li><b>Breakfast:</b> Smoked salmon toast with cottage cheese</li><li><b>Lunch:</b> Beef & broccoli bowl with rice</li><li><b>Dinner:</b> Shrimp stir-fry with mixed vegetables</li><li><b>Snack:</b> Whey + peanut butter shake</li></ul></div>
+<div class='card'><div class='day-head'><h3>Saturday</h3><span class='tag'>~150 g protein</span></div><ul><li><b>Breakfast:</b> Protein waffles with berries</li><li><b>Lunch:</b> Chicken quesadilla with Greek-yogurt dip</li><li><b>Dinner:</b> Roast turkey breast with sweet potato mash</li><li><b>Snack:</b> String cheese + apple</li></ul></div>
+<div class='card'><div class='day-head'><h3>Sunday</h3><span class='tag'>~150 g protein</span></div><ul><li><b>Breakfast:</b> Veggie omelet with turkey bacon</li><li><b>Lunch:</b> Buddha bowl: chicken, quinoa, avocado, chickpeas</li><li><b>Dinner:</b> Baked salmon cakes with rice pilaf</li><li><b>Snack:</b> Greek yogurt + honey</li></ul></div>
+</div>
+<div class='week' id='week-3'>
+<h2 class='section'>Week 3</h2>
+<div class='card'><div class='day-head'><h3>Monday</h3><span class='tag'>~160 g protein</span></div><ul><li><b>Breakfast:</b> Greek yogurt parfait with walnuts & honey</li><li><b>Lunch:</b> Teriyaki chicken bowl with brown rice & broccoli</li><li><b>Dinner:</b> Lean beef stir-fry with bell peppers</li><li><b>Snack:</b> Cottage cheese + grapes</li></ul></div>
+<div class='card'><div class='day-head'><h3>Tuesday</h3><span class='tag'>~155 g protein</span></div><ul><li><b>Breakfast:</b> Eggs benedict-style: poached eggs on turkey ham & whole-grain muffin</li><li><b>Lunch:</b> Chicken noodle soup with side salad</li><li><b>Dinner:</b> Stuffed bell peppers with ground turkey & rice</li><li><b>Snack:</b> Protein pudding</li></ul></div>
+<div class='card'><div class='day-head'><h3>Wednesday</h3><span class='tag'>~165 g protein</span></div><ul><li><b>Breakfast:</b> Banana-protein smoothie bowl</li><li><b>Lunch:</b> Leftover stuffed peppers</li><li><b>Dinner:</b> Cajun-baked chicken with dirty rice</li><li><b>Snack:</b> Almonds + Greek yogurt</li></ul></div>
+<div class='card'><div class='day-head'><h3>Thursday</h3><span class='tag'>~155 g protein</span></div><ul><li><b>Breakfast:</b> Western omelet (eggs, ham, peppers, onion)</li><li><b>Lunch:</b> Nicoise salad with tuna, eggs & potatoes</li><li><b>Dinner:</b> Baked tilapia with quinoa & roasted zucchini</li><li><b>Snack:</b> Whey shake + rice cakes</li></ul></div>
+<div class='card'><div class='day-head'><h3>Friday</h3><span class='tag'>~160 g protein</span></div><ul><li><b>Breakfast:</b> Overnight protein oats with cocoa</li><li><b>Lunch:</b> Turkey BLT wrap</li><li><b>Dinner:</b> Beef kebabs with tzatziki & pita</li><li><b>Snack:</b> Cottage cheese + pineapple</li></ul></div>
+<div class='card'><div class='day-head'><h3>Saturday</h3><span class='tag'>~150 g protein</span></div><ul><li><b>Breakfast:</b> Scrambled eggs with smoked salmon</li><li><b>Lunch:</b> Buffalo chicken wrap with ranch yogurt</li><li><b>Dinner:</b> Pork chop with applesauce & mashed sweet potato</li><li><b>Snack:</b> Protein shake</li></ul></div>
+<div class='card'><div class='day-head'><h3>Sunday</h3><span class='tag'>~150 g protein</span></div><ul><li><b>Breakfast:</b> Breakfast hash: turkey, potatoes, 3 eggs</li><li><b>Lunch:</b> Chicken tortilla soup</li><li><b>Dinner:</b> Lemon-pepper salmon with asparagus & wild rice</li><li><b>Snack:</b> Cottage cheese + berries</li></ul></div>
+</div>
+<h2 class='section'>Core recipes (used across all weeks)</h2>
+<div class='card'><h3>Greek Yogurt Power Bowl</h3><p class='body'>1 cup Greek yogurt (20 g protein) · 1/2 cup granola · 1 tbsp chia seeds · 1 scoop vanilla protein powder · mixed berries. Stir protein powder into the yogurt first. ~40 g protein.</p></div>
+<div class='card'><h3>Honey-Garlic Chicken Thighs</h3><p class='body'>Sear 6 bone-in thighs skin-side down 5 min. Mix 3 tbsp honey, 3 tbsp soy sauce, 4 minced garlic cloves, 1 tbsp lemon juice; pour over. Bake 400°F for 25 min. ~45 g per 2 thighs.</p></div>
+<div class='card'><h3>Turkey Meatballs</h3><p class='body'>1 lb ground turkey, 1 egg, 1/2 cup breadcrumbs, 1/4 cup parmesan, garlic, Italian seasoning. Bake 400°F for 18-20 min. ~35 g per 4 meatballs.</p></div>
+<div class='card'><h3>Beef &amp; Lentil Chili</h3><p class='body'>Brown 1 lb lean beef; add onion, garlic, 2 tbsp chili powder, 1 tbsp cumin, 1 cup dry lentils, crushed tomatoes, black beans, 3 cups broth. Simmer 35-40 min. ~38 g per bowl.</p></div>
+<div class='card'><h3>Slow-Cooker Shredded Chicken</h3><p class='body'>2 lb chicken breasts + 1 jar salsa + taco seasoning + 1 onion. Low 6-8 h, shred. ~45 g per serving, makes ~8. The meal-prep king: use in tacos, bowls, wraps, and soups.</p></div>
+<div class='card'><h3>Protein Oatmeal</h3><p class='body'>Cook 2/3 cup oats; off heat stir in 1 scoop protein powder, 1 tbsp peanut butter, 1/2 banana, cinnamon. ~40 g.</p></div>
+<div class='card'><h3>Garlic-Butter Shrimp</h3><p class='body'>3 tbsp butter + 4 minced garlic cloves + pinch of chili flakes; add 1.5 lb shrimp 2-3 min per side. Finish with lemon. ~45 g per serving.</p></div>
+<div class='card'><h3>Protein Pancakes</h3><p class='body'>Blend 1 banana, 2 eggs, 1 scoop protein powder, 1/3 cup oats, 1/2 tsp baking powder, cinnamon. ~38 g.</p></div>
+<h2 class='section'>Tips</h2><ul>
+<li><strong>Meal prep Sunday:</strong> cook the shredded chicken, a chili, and a pot of rice to cover half the week.</li>
+<li>Rotate weeks freely; protein targets stay the same.</li>
+<li>Greek yogurt or cottage cheese is the fastest way to add 15-20 g protein to any meal.</li>
+<li>Drink plenty of water; higher protein intake needs it.</li>
+</ul>
+</main>
+<script>
+document.querySelectorAll('.wtab').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.wtab').forEach(function(x){ x.classList.remove('active'); });
+    b.classList.add('active');
+    document.querySelectorAll('.week').forEach(function(w){ w.classList.remove('visible'); });
+    document.getElementById('week-' + b.dataset.w).classList.add('visible');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+(function(){
+  var b=document.querySelector('.kb-auth-btn');
+  function t(){return localStorage.getItem('kb-token');}
+  function paint(){ if(t()){ b.textContent='Log out ('+(localStorage.getItem('kb-name')||'')+')'; b.style.background='#334155'; b.style.color='#e2e8f0';} else { b.textContent='Log in'; b.style.background='#0ea5e9'; b.style.color='#082f49'; } }
+  b.addEventListener('click',function(){
+    if(t()){ localStorage.removeItem('kb-token'); paint(); }
+    else { location.href='index.html'; }
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
