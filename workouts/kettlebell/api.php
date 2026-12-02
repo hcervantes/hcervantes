@@ -37,9 +37,19 @@ function ensure_schema() {
     w DECIMAL(6,2) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (user_id)
   ) ENGINE=InnoDB");
   $pdo->exec("CREATE TABLE IF NOT EXISTS kb_completions (
-    user_id INT NOT NULL, day_no TINYINT NOT NULL, item_no TINYINT NOT NULL,
-    checked TINYINT NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day_no, item_no)
+    user_id INT NOT NULL, prog VARCHAR(50) NOT NULL DEFAULT 'kettlebell', day_no TINYINT NOT NULL, item_no TINYINT NOT NULL,
+    checked TINYINT NOT NULL DEFAULT 0, PRIMARY KEY (user_id, prog, day_no, item_no)
   ) ENGINE=InnoDB");
+  $old = $pdo->query("SHOW COLUMNS FROM kb_completions LIKE 'prog'")->fetch();
+  if (!$old) {
+    $pdo->exec("CREATE TABLE kb_completions_new (
+      user_id INT NOT NULL, prog VARCHAR(50) NOT NULL DEFAULT 'kettlebell', day_no TINYINT NOT NULL, item_no TINYINT NOT NULL,
+      checked TINYINT NOT NULL DEFAULT 0, PRIMARY KEY (user_id, prog, day_no, item_no)
+    ) ENGINE=InnoDB");
+    $pdo->exec("INSERT IGNORE INTO kb_completions_new (user_id, prog, day_no, item_no, checked) SELECT user_id, 'kettlebell', day_no, item_no, checked FROM kb_completions");
+    $pdo->exec("DROP TABLE kb_completions");
+    $pdo->exec("RENAME TABLE kb_completions_new TO kb_completions");
+  }
   $pdo->exec("CREATE TABLE IF NOT EXISTS kb_notes (
     user_id INT NOT NULL, note_date DATE NOT NULL, note TEXT,
     PRIMARY KEY (user_id, note_date)
@@ -52,11 +62,13 @@ function ensure_schema() {
   if (!$cols) $pdo->exec("ALTER TABLE kb_users ADD units VARCHAR(2) NOT NULL DEFAULT 'lb'");
   $cols = $pdo->query("SHOW COLUMNS FROM kb_users LIKE 'is_admin'")->fetch();
   if (!$cols) $pdo->exec("ALTER TABLE kb_users ADD is_admin TINYINT NOT NULL DEFAULT 0");
+  $cols = $pdo->query("SHOW COLUMNS FROM kb_users LIKE 'workout'")->fetch();
+  if (!$cols) $pdo->exec("ALTER TABLE kb_users ADD workout VARCHAR(50) NOT NULL DEFAULT 'kettlebell'");
 }
 
 function user_from_token($token) {
   if (strlen($token) !== 64) return null;
-  $st = db()->prepare('SELECT u.id, u.email, u.name, u.units, u.is_admin FROM kb_tokens t JOIN kb_users u ON u.id = t.user_id WHERE t.token = ?');
+  $st = db()->prepare('SELECT u.id, u.email, u.name, u.units, u.is_admin, u.workout FROM kb_tokens t JOIN kb_users u ON u.id = t.user_id WHERE t.token = ?');
   $st->execute([$token]);
   $u = $st->fetch();
   return $u ?: null;
@@ -160,11 +172,11 @@ try {
     $st->execute([$user['id']]);
     $notes = [];
     foreach ($st->fetchAll() as $n) $notes[$n['note_date']] = $n['note'];
-    $st = db()->prepare('SELECT day_no, item_no, checked FROM kb_completions WHERE user_id = ? AND checked = 1');
+    $st = db()->prepare('SELECT prog, day_no, item_no FROM kb_completions WHERE user_id = ? AND checked = 1');
     $st->execute([$user['id']]);
     $comps = [];
-    foreach ($st->fetchAll() as $c) $comps[$c['day_no'] . '-' . $c['item_no']] = 1;
-    out(['ok' => true, 'user' => ['name' => $user['name'], 'units' => $user['units'], 'is_admin' => (int)$user['is_admin']],
+    foreach ($st->fetchAll() as $c) $comps[$c['prog'] . '-' . $c['day_no'] . '-' . $c['item_no']] = 1;
+    out(['ok' => true, 'user' => ['name' => $user['name'], 'units' => $user['units'], 'is_admin' => (int)$user['is_admin'], 'workout' => $user['workout']],
       'logs' => $logs, 'weighins' => $bws, 'notes' => $notes, 'completions' => $comps]);
   }
 
@@ -201,11 +213,19 @@ try {
   }
 
   if ($action === 'setcheck') {
+    $prog = preg_match('/^[a-z0-9-]{1,50}$/i', isset($in['prog']) ? $in['prog'] : 'kettlebell') ? $in['prog'] : 'kettlebell';
     $d = (int)$in['day']; $i = (int)$in['idx']; $c = !empty($in['checked']) ? 1 : 0;
-    if ($d < 1 || $d > 3) fail('Invalid day.');
-    $st = db()->prepare('INSERT INTO kb_completions (user_id, day_no, item_no, checked) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE checked = VALUES(checked)');
-    $st->execute([$user['id'], $d, $i, $c]);
+    if ($d < 0 || $d > 9) fail('Invalid day.');
+    $st = db()->prepare('INSERT INTO kb_completions (user_id, prog, day_no, item_no, checked) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE checked = VALUES(checked)');
+    $st->execute([$user['id'], $prog, $d, $i, $c]);
     out(['ok' => true]);
+  }
+
+  if ($action === 'setworkout') {
+    $prog = preg_match('/^[a-z0-9-]{1,50}$/i', isset($in['workout']) ? $in['workout'] : '') ? $in['workout'] : 'kettlebell';
+    $st = db()->prepare('UPDATE kb_users SET workout = ? WHERE id = ?');
+    $st->execute([$prog, $user['id']]);
+    out(['ok' => true, 'workout' => $prog]);
   }
 
   if ($action === 'savenote') {

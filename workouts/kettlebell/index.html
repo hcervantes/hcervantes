@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icon.svg" type="image/svg+xml" />
-<title>3-Day Kettlebell Plan</title>
+<title>Workout Planner</title>
 <style>
   :root { font-family: Inter, system-ui, -apple-system, sans-serif; }
   * { box-sizing: border-box; }
@@ -55,26 +55,29 @@
   .stat span { font-size: .75rem; color: #94a3b8; }
   #timerbar { position: fixed; bottom: 0; left: 0; right: 0; background: #082f49; border-top: 2px solid #0ea5e9; padding: .8rem 1rem; display: none; justify-content: center; align-items: center; gap: 1rem; z-index: 20; }
   #timerbar b { font-size: 1.4rem; color: #7dd3fc; font-variant-numeric: tabular-nums; }
+  .card-list { display: grid; gap: 1rem; }
+  .prog-card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 1.2rem 1.4rem; transition: border-color .2s; }
+  .prog-card:hover { border-color: #0ea5e9; }
+  .prog-card.current { border-color: #0ea5e9; box-shadow: 0 0 0 1px #0ea5e9; }
+  .prog-card h3 { margin: .2rem 0 .3rem; font-size: 1.15rem; }
+  .prog-card .blurb { color: #cbd5e1; font-size: .9rem; margin: .3rem 0 .6rem; line-height: 1.5; }
+  .prog-card details summary { color: #7dd3fc; cursor: pointer; font-size: .88rem; margin-top: .3rem; }
+  .prog-card details .inner { color: #cbd5e1; font-size: .88rem; padding: .6rem .2rem 0; line-height: 1.5; }
+  .prog-days { color: #94a3b8; font-size: .82rem; margin: .4rem 0 .2rem; }
+  .daycount { font-size: .8rem; color: #94a3b8; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🏋️ 3-Day Kettlebell Plan</h1>
-  <p>Pick today's session below. Each exercise links to a video demo. Tick the boxes as you finish.</p>
+  <h1>🏋️ Workout Planner</h1>
+  <p>Browse programs, follow the plan day by day, and log every set right next to the exercise.</p>
   <button id="auth-header-btn" class="btn" style="margin-top:1rem">Log in</button>
 </header>
-<nav>
-  <button class="active" data-day="1">Day 1 · Grind Strength</button>
-  <button data-day="2">Day 2 · Ballistic Power</button>
-  <button data-day="3">Day 3 · Circuit</button>
-  <button data-day="log">My Log</button>
-  <button data-day="tips">Tips &amp; Safety</button>
-  <button data-day="admin" id="admin-btn" style="display:none">Admin</button>
-  <a href="nutrition.html">🥗 Nutrition</a>
-</nav>
+<nav id="nav"></nav>
 <main id="app"></main>
 <div id="timerbar"><span>Rest ⏱</span><b id="timer-time">--</b><button class="btn-ghost" id="timer-stop">Stop</button></div>
 <script>
+/* ============================ EXERCISE VIDEOS ============================ */
 const V = {
   goblet: "https://www.youtube.com/watch?v=FcTOmJW0G6U",
   deadlift: "https://www.youtube.com/watch?v=Mm0H_rcUDo4",
@@ -87,71 +90,225 @@ const V = {
   snatch: "https://www.youtube.com/watch?v=Pm-b2XFeABA",
   getup: "https://www.youtube.com/watch?v=JFrItinMcyQ",
   renegade: "https://www.youtube.com/watch?v=_I98ircIcpE",
-  twist: "https://www.youtube.com/watch?v=PkGPokybYaU"
+  twist: "https://www.youtube.com/watch?v=PkGPokybYaU",
+  bench: "https://www.youtube.com/watch?v=Ch456viTiZQ",
+  incline: "https://www.youtube.com/watch?v=OC7Qs_SAO2E",
+  squat: "https://www.youtube.com/watch?v=8PMjqgR8Wa8",
+  legpress: "https://www.youtube.com/watch?v=K5n2vg3oZa4",
+  rdl: "https://www.youtube.com/watch?v=ZEnWV4kguKc",
+  pulldown: "https://www.youtube.com/watch?v=SALxEARiMkw",
+  pullup: "https://www.youtube.com/watch?v=6zyx46Vpato",
+  cablerow: "https://www.youtube.com/watch?v=iitCIXBgDCE",
+  shoulderpress: "https://www.youtube.com/watch?v=qEwKCR5JCog",
+  lateralraise: "https://www.youtube.com/watch?v=Y29xKcze8Ik",
+  curl: "https://www.youtube.com/watch?v=shortsMKWBV29S6c0",
+  pushdown: "https://www.youtube.com/watch?v=8WL0m0vLAPo",
+  lunge: "https://www.youtube.com/watch?v=I34ysEkPK7w",
+  plank: "https://www.youtube.com/watch?v=shortsnVIeqNLGLa0",
+  burpee: "https://www.youtube.com/watch?v=HennD1oCos0",
+  mtnclimber: "https://www.youtube.com/watch?v=hq_0YlyfqGM",
+  jumprope: "https://www.youtube.com/playlist?list=PLKdqGm12Tl4G_gGLdVX4-El5uSjH4SDhe",
+  kneehipraise: "https://www.youtube.com/watch?v=p9hhX_Sx5v0",
+  legcurl: "https://www.youtube.com/watch?v=IOufFLwNOTU",
+  facepull: "https://www.youtube.com/watch?v=ljgqer1ZpXg",
+  jump squat: "https://www.youtube.com/watch?v=A-cFYWvaHr0",
+  bikecrunch: "https://www.youtube.com/watch?v=kDPxFoCmb-w"
 };
-const RESTS = { "Goblet squat": 90, "Deadlift": 90, "One-arm press": 90, "Bent-over row": 60, "Swing": 60, "Clean": 75, "One-arm swing": 60, "Snatch": 90, "Turkish get-up": 120, "Circuit (bell used)": 45, "Push-up": 45, "Renegade row": 45, "Farmer's carry": 60, "Russian twist": 45 };
-function canon(name) { return name.replace(/^Kettlebell /, "").replace(/\s*\(.*\)/, "").trim(); }
+V.curl = "https://www.youtube.com/shorts/MKWBV29S6c0";
+V.plank = "https://www.youtube.com/shorts/nVIeqNLGLa0";
+V.jumpsquat = V["jump squat"];
 
-const DAYS = {
-  1: {
-    tag: "Grind Strength",
-    warmup: "30 sec jumping jacks · 20 bodyweight squats · 10 hip hinges · 10 halos per direction (light bell) · 10 arm circles each way",
-    rows: [
-      ["Kettlebell goblet squat", V.goblet, "4 × 8-10", "90 sec"],
-      ["Kettlebell deadlift", V.deadlift, "3 × 10", "90 sec"],
-      ["One-arm press (per arm)", V.press, "4 × 6-8", "90 sec"],
-      ["Bent-over row (per arm)", V.row, "3 × 10", "60 sec"],
-      ["Suitcase carry (per side)", V.suitcase, "3 × 40 steps", "60 sec"]
-    ]
-  },
-  2: {
-    tag: "Ballistic Power",
-    warmup: "30 sec jumping jacks · 20 bodyweight squats · 10 hip hinges · 10 halos per direction (light bell) · 10 arm circles each way",
-    rows: [
-      ["Kettlebell swing (2-hand)", V.swing, "6 × 10", "60 sec"],
-      ["Clean (per arm)", V.clean, "4 × 5", "75 sec"],
-      ["One-arm swing (per side)", V.onearmswing, "3 × 8", "60 sec"],
-      ["Snatch (per arm)", V.snatch, "3 × 5", "90 sec"],
-      ["Turkish get-up (per side)", V.getup, "2 × 2", "2 min"]
-    ]
-  },
-  3: {
-    tag: "Circuit + Conditioning",
-    warmup: "30 sec jumping jacks · 20 bodyweight squats · 10 hip hinges · 10 halos per direction (light bell) · 10 arm circles each way",
-    note: "Circuit: 3 rounds. 45-60 sec between exercises, 2 min between rounds. Finisher (optional): 5 rounds of 15 sec max swings / 45 sec easy march.",
-    rows: [
-      ["Kettlebell swing", V.swing, "15", "circuit"],
-      ["Goblet squat", V.goblet, "10", "circuit"],
-      ["Push-up (hands on bells if able)", "", "10", "circuit"],
-      ["Renegade row (per arm)", V.renegade, "8", "circuit"],
-      ["Farmer's carry (both bells or one, switch)", V.suitcase, "40 steps", "circuit"],
-      ["Russian twist", V.twist, "20 total", "circuit"]
-    ]
-  }
-};
+/* ============================ PROGRAMS ============================ */
+/* Each exercise row: [name, video, sets x reps, rest text, rest seconds] */
+const PROGRAMS = [
+{
+  id: "kettlebell", name: "3-Day Kettlebell Strength", tag: "Kettlebell · 3 days/wk", weeks: 4,
+  blurb: "The original plan on this site: three full-body sessions built around the swing, goblet squat, and get-up. Minimal equipment, maximum bang for your buck.",
+  nutrition: "Eat roughly 0.7-1 g protein per lb bodyweight and keep calories at maintenance or slightly below. See the Nutrition page for a full week of high-protein meals.",
+  days: [
+    { name: "Grind Strength", warmup: "30 sec jumping jacks · 20 bodyweight squats · 10 hip hinges · 10 halos per direction (light bell) · 10 arm circles each way",
+      ex: [["Kettlebell goblet squat", V.goblet, "4 × 8-10", "90 sec", 90], ["Kettlebell deadlift", V.deadlift, "3 × 10", "90 sec", 90], ["One-arm press (per arm)", V.press, "4 × 6-8", "90 sec", 90], ["Bent-over row (per arm)", V.row, "3 × 10", "60 sec", 60], ["Suitcase carry (per side)", V.suitcase, "3 × 40 steps", "60 sec", 60]] },
+    { name: "Ballistic Power", warmup: "30 sec jumping jacks · 20 bodyweight squats · 10 hip hinges · 10 halos per direction (light bell) · 10 arm circles each way",
+      ex: [["Kettlebell swing (2-hand)", V.swing, "6 × 10", "60 sec", 60], ["Clean (per arm)", V.clean, "4 × 5", "75 sec", 75], ["One-arm swing (per side)", V.onearmswing, "3 × 8", "60 sec", 60], ["Snatch (per arm)", V.snatch, "3 × 5", "90 sec", 90], ["Turkish get-up (per side)", V.getup, "2 × 2", "2 min", 120]] },
+    { name: "Circuit + Conditioning", warmup: "30 sec jumping jacks · 20 bodyweight squats · 10 hip hinges · 10 halos per direction (light bell) · 10 arm circles each way",
+      note: "Circuit: 3 rounds. 45-60 sec between exercises, 2 min between rounds. Finisher (optional): 5 rounds of 15 sec max swings / 45 sec easy march.",
+      ex: [["Kettlebell swing", V.swing, "15", "circuit", 45], ["Goblet squat", V.goblet, "10", "circuit", 45], ["Push-up (hands on bells if able)", "", "10", "circuit", 45], ["Renegade row (per arm)", V.renegade, "8", "circuit", 45], ["Farmer's carry (both bells or one, switch)", V.suitcase, "40 steps", "circuit", 45], ["Russian twist", V.twist, "20 total", "circuit", 45]] }
+  ]
+},
+{
+  id: "fatburner8", name: "8-Week Fat Burner", tag: "Fat loss · 4 days/wk", weeks: 8,
+  blurb: "Alternates two full-body strength days with two conditioning days so you keep muscle while burning fat. Weights stay moderate, pace stays honest.",
+  nutrition: "Aim for a 300-500 calorie daily deficit with high protein (0.8-1 g per lb). Keep 80% of food whole and unprocessed; save treats for the weekend.",
+  days: [
+    { name: "Full-Body A", warmup: "5 min jump rope or brisk walk + 10 bodyweight squats + 10 arm circles",
+      ex: [["Goblet squat", V.goblet, "4 × 10", "90 sec", 90], ["Bench press", V.bench, "4 × 8", "90 sec", 90], ["Seated cable row", V.cablerow, "3 × 10", "75 sec", 75], ["Dumbbell shoulder press", V.shoulderpress, "3 × 10", "75 sec", 75], ["Plank", V.plank, "3 × 45 sec", "45 sec", 45]] },
+    { name: "Conditioning A", warmup: "5 min easy jump rope",
+      note: "Minimal rest between rounds (60-90 sec). Keep the effort high but repeatable.",
+      ex: [["Kettlebell swing", V.swing, "4 × 15", "60 sec", 60], ["Burpees", V.burpee, "4 × 12", "60 sec", 60], ["Mountain climbers", V.mtnclimber, "4 × 40", "60 sec", 60], ["Jump squat", V.jumpsquat, "4 × 12", "60 sec", 60], ["Bicycle crunch", V.bikecrunch, "3 × 20", "45 sec", 45]] },
+    { name: "Full-Body B", warmup: "5 min jump rope or brisk walk + 10 bodyweight squats + 10 arm circles",
+      ex: [["Barbell back squat", V.squat, "4 × 8", "2 min", 120], ["Incline dumbbell press", V.incline, "3 × 10", "90 sec", 90], ["Lat pulldown", V.pulldown, "3 × 10", "75 sec", 75], ["Romanian deadlift", V.rdl, "3 × 10", "90 sec", 90], ["Hanging knee raise", V.kneehipraise, "3 × 12", "45 sec", 45]] },
+    { name: "Cardio + Core", warmup: "5 min easy jump rope",
+      ex: [["Jump rope", V.jumprope, "20 min steady", "—", 0], ["Dumbbell walking lunge (per leg)", V.lunge, "3 × 12", "60 sec", 60], ["Face pull", V.facepull, "3 × 15", "45 sec", 45], ["Plank", V.plank, "3 × 60 sec", "45 sec", 45]] }
+  ]
+},
+{
+  id: "summer12", name: "12-Week Summer Shred", tag: "Fat loss · 5 days/wk", weeks: 12,
+  blurb: "A classic five-day split: each muscle group gets its own day, and the week closes with a hard conditioning session. Built for people who already train and want to tighten up.",
+  nutrition: "Weeks 1-4: 500-calorie deficit. Weeks 5-8: 300-calorie deficit. Weeks 9-12: deficit plus a carb-cycling refeed on training days. Protein at 1 g per lb throughout.",
+  days: [
+    { name: "Chest + Triceps", warmup: "5 min cardio + 15 arm swings",
+      ex: [["Bench press", V.bench, "4 × 8", "90 sec", 90], ["Incline dumbbell press", V.incline, "3 × 10", "90 sec", 90], ["Push-up", "", "3 × max", "60 sec", 60], ["Triceps pushdown", V.pushdown, "3 × 12", "60 sec", 60], ["Bicycle crunch", V.bikecrunch, "3 × 20", "45 sec", 45]] },
+    { name: "Back + Biceps", warmup: "5 min cardio + 10 light rows",
+      ex: [["Lat pulldown", V.pulldown, "4 × 10", "90 sec", 90], ["Seated cable row", V.cablerow, "3 × 10", "75 sec", 75], ["Pull-up (or assisted)", V.pullup, "3 × max", "2 min", 120], ["Bicep curl", V.curl, "3 × 12", "60 sec", 60], ["Face pull", V.facepull, "3 × 15", "45 sec", 45]] },
+    { name: "Legs + Core", warmup: "5 min bike + 15 bodyweight squats",
+      ex: [["Barbell back squat", V.squat, "4 × 8", "2 min", 120], ["Romanian deadlift", V.rdl, "3 × 10", "90 sec", 90], ["Leg press", V.legpress, "3 × 12", "90 sec", 90], ["Dumbbell walking lunge (per leg)", V.lunge, "2 × 12", "60 sec", 60], ["Plank", V.plank, "3 × 60 sec", "45 sec", 45]] },
+    { name: "Shoulders + Abs", warmup: "5 min cardio + band pull-aparts",
+      ex: [["Dumbbell shoulder press", V.shoulderpress, "4 × 10", "90 sec", 90], ["Lateral raise", V.lateralraise, "3 × 12", "60 sec", 60], ["Face pull", V.facepull, "3 × 15", "60 sec", 60], ["Hanging knee raise", V.kneehipraise, "3 × 12", "45 sec", 45], ["Mountain climbers", V.mtnclimber, "3 × 40", "45 sec", 45]] },
+    { name: "Conditioning", warmup: "5 min easy cardio",
+      note: "Circuit, 4 rounds, 60 sec rest between rounds.",
+      ex: [["Kettlebell swing", V.swing, "15", "circuit", 45], ["Burpees", V.burpee, "12", "circuit", 45], ["Jump squat", V.jumpsquat, "12", "circuit", 45], ["Jump rope", V.jumprope, "1 min", "circuit", 45]] }
+  ]
+},
+{
+  id: "destroyer12", name: "12-Week Fat Destroyer", tag: "Fat loss · 4 days/wk", weeks: 12,
+  blurb: "Full-body strength days paired with metabolic finishers. The rep ranges drop over the 12 weeks as the finishers get longer: a simple, brutal progression.",
+  nutrition: "Protein-first plate at every meal (palm of protein, fist of veg, cupped hand of carbs). No liquid calories except protein shakes and black coffee.",
+  days: [
+    { name: "Strength + Finisher A", warmup: "5 min bike + 10 squats + 10 push-ups",
+      ex: [["Goblet squat", V.goblet, "4 × 10", "90 sec", 90], ["Bench press", V.bench, "4 × 8", "90 sec", 90], ["Seated cable row", V.cablerow, "3 × 12", "75 sec", 75], ["Dumbbell shoulder press", V.shoulderpress, "3 × 10", "75 sec", 75], ["Finisher: burpees", V.burpee, "8 min EMOM x10", "—", 0]] },
+    { name: "Strength + Finisher B", warmup: "5 min bike + 10 squats + 10 push-ups",
+      ex: [["Romanian deadlift", V.rdl, "4 × 10", "90 sec", 90], ["Incline dumbbell press", V.incline, "3 × 10", "90 sec", 90], ["Lat pulldown", V.pulldown, "3 × 12", "75 sec", 75], ["Dumbbell walking lunge (per leg)", V.lunge, "3 × 12", "60 sec", 60], ["Finisher: kettlebell swings", V.swing, "8 min EMOM x15", "—", 0]] },
+    { name: "Strength + Finisher C", warmup: "5 min bike + 10 squats + 10 push-ups",
+      ex: [["Barbell back squat", V.squat, "5 × 5", "2 min", 120], ["Bench press", V.bench, "3 × 8", "90 sec", 90], ["Pull-up (or assisted)", V.pullup, "3 × max", "2 min", 120], ["Plank", V.plank, "3 × 60 sec", "45 sec", 45], ["Finisher: mountain climbers", V.mtnclimber, "6 min EMOM x40", "—", 0]] },
+    { name: "Conditioning + Core", warmup: "5 min easy cardio",
+      ex: [["Jump rope", V.jumprope, "10 rounds 30s on/30s off", "—", 0], ["Kettlebell swing", V.swing, "3 × 15", "60 sec", 60], ["Bicycle crunch", V.bikecrunch, "3 × 20", "45 sec", 45], ["Hanging knee raise", V.kneehipraise, "3 × 12", "45 sec", 45]] }
+  ]
+},
+{
+  id: "hiet8", name: "8-Week HIET", tag: "Intervals · 4 days/wk", weeks: 8,
+  blurb: "High-Intensity Endurance Training: three-exercise strength blocks done on a running clock, four days a week. Sessions are short (under 45 min) but you earn the brevity.",
+  nutrition: "Fuel the intervals: carbs around training, protein at 0.8 g per lb, and a small post-workout meal within two hours of finishing.",
+  days: [
+    { name: "Push Block", warmup: "5 min jump rope + 10 push-ups",
+      note: "Perform each block as a circuit, 3 rounds. 90 sec rest between blocks.",
+      ex: [["Bench press", V.bench, "3 × 8 per round", "circuit", 75], ["Jump squat", V.jumpsquat, "3 × 12 per round", "circuit", 75], ["Plank", V.plank, "3 × 45 sec per round", "circuit", 90]] },
+    { name: "Pull Block", warmup: "5 min jump rope + 10 band pull-aparts",
+      note: "Perform each block as a circuit, 3 rounds. 90 sec rest between blocks.",
+      ex: [["Seated cable row", V.cablerow, "3 × 10 per round", "circuit", 75], ["Kettlebell swing", V.swing, "3 × 15 per round", "circuit", 75], ["Hanging knee raise", V.kneehipraise, "3 × 12 per round", "circuit", 90]] },
+    { name: "Leg Block", warmup: "5 min bike + 15 bodyweight squats",
+      note: "Perform each block as a circuit, 3 rounds. 90 sec rest between blocks.",
+      ex: [["Goblet squat", V.goblet, "3 × 10 per round", "circuit", 75], ["Romanian deadlift", V.rdl, "3 × 10 per round", "circuit", 75], ["Burpees", V.burpee, "3 × 10 per round", "circuit", 90]] },
+    { name: "Engine Day", warmup: "5 min easy cardio",
+      ex: [["Jump rope", V.jumprope, "12 rounds 30s on/30s off", "—", 0], ["Mountain climbers", V.mtnclimber, "3 × 40", "60 sec", 60], ["Kettlebell swing", V.swing, "3 × 20", "60 sec", 60]] }
+  ]
+},
+{
+  id: "spring8", name: "8-Week Spring Shred", tag: "Fat loss · 4 days/wk", weeks: 8,
+  blurb: "Two upper, two lower days with conditioning sprinkled in, designed to get you out of winter mode. Volume starts moderate and climbs each week.",
+  nutrition: "Track protein and calories for the first two weeks to calibrate, then repeat the meal structure that works. Hydration goal: half your bodyweight in oz of water.",
+  days: [
+    { name: "Upper A", warmup: "5 min cardio + band pull-aparts",
+      ex: [["Bench press", V.bench, "4 × 8", "90 sec", 90], ["Seated cable row", V.cablerow, "4 × 10", "75 sec", 75], ["Dumbbell shoulder press", V.shoulderpress, "3 × 10", "75 sec", 75], ["Bicep curl", V.curl, "3 × 12", "60 sec", 60], ["Triceps pushdown", V.pushdown, "3 × 12", "60 sec", 60]] },
+    { name: "Lower A", warmup: "5 min bike + 15 bodyweight squats",
+      ex: [["Barbell back squat", V.squat, "4 × 8", "2 min", 120], ["Romanian deadlift", V.rdl, "3 × 10", "90 sec", 90], ["Dumbbell walking lunge (per leg)", V.lunge, "3 × 12", "60 sec", 60], ["Bicycle crunch", V.bikecrunch, "3 × 20", "45 sec", 45]] },
+    { name: "Upper B", warmup: "5 min cardio + band pull-aparts",
+      ex: [["Incline dumbbell press", V.incline, "4 × 10", "90 sec", 90], ["Lat pulldown", V.pulldown, "4 × 10", "75 sec", 75], ["Lateral raise", V.lateralraise, "3 × 12", "60 sec", 60], ["Face pull", V.facepull, "3 × 15", "60 sec", 60], ["Plank", V.plank, "3 × 60 sec", "45 sec", 45]] },
+    { name: "Lower + Engine", warmup: "5 min bike + 15 bodyweight squats",
+      ex: [["Goblet squat", V.goblet, "3 × 12", "75 sec", 75], ["Kettlebell swing", V.swing, "3 × 20", "60 sec", 60], ["Leg curl", V.legcurl, "3 × 12", "60 sec", 60], ["Jump rope", V.jumprope, "10 min steady", "—", 0]] }
+  ]
+},
+{
+  id: "bro5", name: "Classic 5-Day Muscle Split", tag: "Muscle · 5 days/wk", weeks: 12,
+  blurb: "One muscle group per day, straight sets, progressive overload. The old-school way to add size when you can be in the gym five days a week.",
+  nutrition: "Eat at a 200-300 calorie surplus with 0.8-1 g protein per lb. Add carbs on training days; keep rest days lighter.",
+  days: [
+    { name: "Chest", warmup: "5 min cardio + 15 arm swings",
+      ex: [["Bench press", V.bench, "4 × 8", "2 min", 120], ["Incline dumbbell press", V.incline, "4 × 10", "90 sec", 90], ["Push-up", "", "3 × max", "60 sec", 60], ["Triceps pushdown", V.pushdown, "3 × 12", "60 sec", 60]] },
+    { name: "Back", warmup: "5 min cardio + 10 light rows",
+      ex: [["Pull-up (or assisted)", V.pullup, "4 × max", "2 min", 120], ["Seated cable row", V.cablerow, "4 × 10", "90 sec", 90], ["Lat pulldown", V.pulldown, "3 × 12", "75 sec", 75], ["Face pull", V.facepull, "3 × 15", "60 sec", 60]] },
+    { name: "Legs", warmup: "5 min bike + 15 bodyweight squats",
+      ex: [["Barbell back squat", V.squat, "4 × 8", "2 min", 120], ["Romanian deadlift", V.rdl, "4 × 8", "90 sec", 90], ["Leg press", V.legpress, "3 × 12", "90 sec", 90], ["Leg curl", V.legcurl, "3 × 12", "60 sec", 60], ["Dumbbell walking lunge (per leg)", V.lunge, "2 × 12", "60 sec", 60]] },
+    { name: "Shoulders", warmup: "5 min cardio + band pull-aparts",
+      ex: [["Dumbbell shoulder press", V.shoulderpress, "4 × 10", "90 sec", 90], ["Lateral raise", V.lateralraise, "4 × 12", "60 sec", 60], ["Face pull", V.facepull, "3 × 15", "60 sec", 60], ["Bench press (light pump set)", V.bench, "2 × 15", "60 sec", 60]] },
+    { name: "Arms", warmup: "5 min cardio + light curls and extensions",
+      ex: [["Bicep curl", V.curl, "4 × 12", "60 sec", 60], ["Triceps pushdown", V.pushdown, "4 × 12", "60 sec", 60], ["Seated cable row (close grip)", V.cablerow, "3 × 12", "75 sec", 75], ["Lateral raise", V.lateralraise, "3 × 15", "45 sec", 45]] }
+  ]
+},
+{
+  id: "cardiostrength", name: "Cardio + Strength for Fat Loss", tag: "Beginner friendly · 4 days/wk", weeks: 8,
+  blurb: "Alternating strength and cardio days built for beginners: simple machines and dumbbells first, then intervals as fitness improves.",
+  nutrition: "Start with the hand method: palm of protein, fist of vegetables, cupped hand of carbs per meal. Adjust down if weight stalls for two weeks.",
+  days: [
+    { name: "Strength A", warmup: "5 min brisk walk + 10 bodyweight squats",
+      ex: [["Goblet squat", V.goblet, "3 × 10", "90 sec", 90], ["Bench press (machine or barbell)", V.bench, "3 × 10", "90 sec", 90], ["Seated cable row", V.cablerow, "3 × 12", "75 sec", 75], ["Plank", V.plank, "3 × 30 sec", "45 sec", 45]] },
+    { name: "Cardio A", warmup: "5 min easy walk/bike",
+      ex: [["Jump rope or bike", V.jumprope, "20 min steady, conversational pace", "—", 0], ["Bicycle crunch", V.bikecrunch, "2 × 20", "45 sec", 45]] },
+    { name: "Strength B", warmup: "5 min brisk walk + 10 bodyweight squats",
+      ex: [["Romanian deadlift (light)", V.rdl, "3 × 10", "90 sec", 90], ["Dumbbell shoulder press", V.shoulderpress, "3 × 10", "75 sec", 75], ["Lat pulldown", V.pulldown, "3 × 12", "75 sec", 75], ["Hanging knee raise (or lying)", V.kneehipraise, "2 × 10", "45 sec", 45]] },
+    { name: "Cardio B", warmup: "5 min easy walk/bike",
+      ex: [["Jump rope or bike", V.jumprope, "8 rounds 30s harder / 90s easy", "—", 0], ["Mountain climbers", V.mtnclimber, "2 × 30", "45 sec", 45]] }
+  ]
+},
+{
+  id: "coreburn", name: "Core, Strength & Fat Burn", tag: "Hybrid · 3 days/wk", weeks: 6,
+  blurb: "Three total-body days that sandwich strength work between core circuits. A good pick when you want visible abs work and general conditioning in one short session.",
+  nutrition: "Abs are built in the kitchen: keep calories 300 below maintenance, protein high, alcohol low, and sleep 7+ hours.",
+  days: [
+    { name: "Push + Core", warmup: "5 min cardio + 10 push-ups",
+      ex: [["Bench press", V.bench, "4 × 8", "90 sec", 90], ["Dumbbell shoulder press", V.shoulderpress, "3 × 10", "75 sec", 75], ["Plank", V.plank, "3 × 60 sec", "45 sec", 45], ["Bicycle crunch", V.bikecrunch, "3 × 20", "45 sec", 45], ["Burpees", V.burpee, "3 × 10", "60 sec", 60]] },
+    { name: "Pull + Core", warmup: "5 min cardio + band pull-aparts",
+      ex: [["Lat pulldown", V.pulldown, "4 × 10", "90 sec", 90], ["Seated cable row", V.cablerow, "3 × 12", "75 sec", 75], ["Hanging knee raise", V.kneehipraise, "3 × 12", "45 sec", 45], ["Mountain climbers", V.mtnclimber, "3 × 40", "45 sec", 45]] },
+    { name: "Legs + Burn", warmup: "5 min bike + 15 bodyweight squats",
+      ex: [["Goblet squat", V.goblet, "4 × 12", "75 sec", 75], ["Romanian deadlift", V.rdl, "3 × 10", "90 sec", 90], ["Kettlebell swing", V.swing, "3 × 20", "60 sec", 60], ["Jump squat", V.jumpsquat, "3 × 12", "60 sec", 60], ["Plank", V.plank, "3 × 60 sec", "45 sec", 45]] }
+  ]
+}
+];
 
-const EXERCISES = ["Goblet squat", "Deadlift", "One-arm press", "Bent-over row", "Swing", "One-arm swing", "Clean", "Snatch", "Turkish get-up", "Renegade row", "Farmer's carry", "Push-up", "Russian twist", "Circuit (bell used)"];
 const app = document.getElementById("app");
+const nav = document.getElementById("nav");
+function canon(name) { return name.replace(/^Kettlebell /, "").replace(/\s*\(.*\)/, "").trim(); }
+function PROG() { return PROGRAMS.find(p => p.id === PROGID) || PROGRAMS[0]; }
+
+/* ============================ UI BUILDERS ============================ */
+function chooseHTML() {
+  const cards = PROGRAMS.map(p =>
+    "<div class='prog-card" + (p.id === PROGID ? " current" : "") + "'>" +
+    "<div class='day-head' style='margin:0'><h3>" + p.name + (p.id === PROGID ? "  <span class='tag'>Active</span>" : "") + "</h3><span class='tag'>" + p.tag + "</span></div>" +
+    "<div class='blurb'>" + p.blurb + "</div>" +
+    "<div class='prog-days'><b>" + p.weeks + " weeks · " + p.days.length + " days/week:</b> " + p.days.map(d => d.name).join(" · ") + "</div>" +
+    "<details><summary>Exercises &amp; nutrition</summary><div class='inner'>" +
+    "<ul>" + p.days.map(d => "<li><b>" + d.name + ":</b> " + d.ex.map(e => canon(e[0])).join(", ") + "</li>").join("") + "</ul>" +
+    "<b>Nutrition:</b> " + p.nutrition +
+    "</div></details>" +
+    "<div style='margin-top:.8rem'><button class='" + (p.id === PROGID ? "btn-ghost" : "btn") + "' data-chooseprog='" + p.id + "'>" + (p.id === PROGID ? "You're on this program" : "Start this program") + "</button></div>" +
+    "</div>"
+  ).join("");
+  return "<div class='day' data-panel='choose'>" +
+    "<div class='day-head'><h2 style='margin:0'>Choose your program</h2><span class='tag'>" + PROGRAMS.length + " available</span></div>" +
+    "<p class='rest-cell' style='font-size:.9rem'>Pick a program below. Your workouts, checkboxes, and session notes follow your choice, and it loads automatically next time you visit. Every set you log (from any program) lands in the same My Log with charts and PRs.</p>" +
+    "<div class='card-list'>" + cards + "</div></div>";
+}
 
 function dayHTML(n) {
-  const d = DAYS[n];
-  const rows = d.rows.map((r, i) =>
+  const p = PROG();
+  const d = p.days[n];
+  const rows = d.ex.map((r, i) =>
     "<tr>" +
     "<td class='checkbox-cell'><input type='checkbox' data-day='" + n + "' data-row='" + i + "'></td>" +
     "<td class='exercise'>" + r[0] +
       "<div class='rest-cell inline-last' data-ex='" + canon(r[0]) + "' style='font-size:.72rem;font-weight:400'></div></td>" +
-    "<td>" + (r[1] ? "<a href='" + r[1] + "' target='_blank' rel='noopener'>▶ Video demo</a>" : "<span class='rest-cell'>no bell needed</span>") + "</td>" +
+    "<td>" + (r[1] ? "<a href='" + r[1] + "' target='_blank' rel='noopener'>▶ Video demo</a>" : "<span class='rest-cell'>—</span>") + "</td>" +
     "<td>" + r[2] + "</td>" +
     "<td class='rest-cell'>" + r[3] + "</td>" +
     "<td><input class='in-w' type='number' step='0.5' min='0' placeholder='⚖' style='width:70px;padding:.35rem' data-ex='" + canon(r[0]) + "'></td>" +
     "<td><input class='in-r' type='number' min='0' placeholder='reps' style='width:56px;padding:.35rem' data-ex='" + canon(r[0]) + "'></td>" +
-    "<td><button class='btn-inline' data-logset='" + canon(r[0]) + "' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.35rem .8rem;cursor:pointer;font-size:.78rem'>Log set</button></td></tr>"
+    "<td><button class='btn-inline' data-logset='" + canon(r[0]) + "' data-rest='" + (r[4] || 0) + "' style='background:#0ea5e9;border:none;color:#082f49;font-weight:600;border-radius:999px;padding:.35rem .8rem;cursor:pointer;font-size:.78rem'>Log set</button></td></tr>"
   ).join("");
   return "<div class='day' data-panel='" + n + "'>" +
-    "<div class='day-head'><h2 style='margin:0'>Day " + n + "</h2><span class='tag'>" + d.tag + "</span></div>" +
-    "<div class='note'><strong>Warm-up (~5 min):</strong> " + d.warmup + "</div>" +
+    "<div class='day-head'><h2 style='margin:0'>" + d.name + "</h2><span class='tag'>" + p.name + " · Week " + p.weeks + "</span></div>" +
+    "<div class='note'><strong>Warm-up:</strong> " + d.warmup + "</div>" +
     (d.note ? "<div class='note'>" + d.note + "</div>" : "") +
-    "<table><thead><tr><th></th><th>Exercise</th><th>Demo</th><th>" + (n == 3 ? "Reps" : "Sets × Reps") + "</th><th>Rest</th><th>Weight</th><th>Reps done</th><th></th></tr></thead><tbody>" + rows + "</tbody></table>" +
+    "<table><thead><tr><th></th><th>Exercise</th><th>Demo</th><th>Sets</th><th>Rest</th><th>Weight</th><th>Reps done</th><th></th></tr></thead><tbody>" + rows + "</tbody></table>" +
     "<p class='progress' data-progress='" + n + "'></p>" +
     "<p class='progress' id='inline-msg-" + n + "'></p>" +
     "<div class='note'><label for='note-" + n + "'><strong>📝 Session notes</strong></label>" +
@@ -161,8 +318,10 @@ function dayHTML(n) {
 }
 
 function logHTML() {
+  const p = PROG();
+  const exOpts = Array.from(new Set(PROGRAMS.flatMap(pp => pp.days.flatMap(dd => dd.ex.map(e => canon(e[0])))))).sort();
   return "<div class='day' data-panel='log'>" +
-    "<div class='day-head'><h2 style='margin:0'>My Weight Log</h2><span class='tag' id='log-who'>not signed in</span></div>" +
+    "<div class='day-head'><h2 style='margin:0'>My Log</h2><span class='tag' id='log-who'>not signed in</span></div>" +
     "<div id='log-auth'>" +
       "<div class='note'><strong>🔐 Sign in to sync your logs across all devices</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
       "<input id='log-name' type='text' placeholder='Name (new accounts)' style='width:170px'>" +
@@ -174,13 +333,12 @@ function logHTML() {
       "<p class='progress' style='text-align:left;margin:.2rem 0 0'><a href='reset.html' style='color:#7dd3fc;text-decoration:none'>Forgot password?</a></p></div>" +
     "</div>" +
     "<div id='log-app' style='display:none'>" +
-      "<div class='note'><strong>➕ Log today's lifts</strong> <button id='unit-toggle' class='btn-ghost' style='float:right'>Show kg</button><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
-      "<select id='log-ex'>" + EXERCISES.map(e => "<option>" + e + "</option>").join("") + "</select>" +
+      "<div class='note'><strong>➕ Log a set from any program</strong> <button id='unit-toggle' class='btn-ghost' style='float:right'>Show kg</button><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
+      "<select id='log-ex'>" + exOpts.map(e => "<option>" + e + "</option>").join("") + "</select>" +
       "<input id='log-weight' type='number' step='0.5' min='0' placeholder='⚖ Weight' style='width:130px'>" +
       "<input id='log-reps' type='number' min='0' placeholder='Reps' style='width:90px'>" +
       "<button id='log-add' class='btn'>Log it</button>" +
-      "<button id='log-signout' class='btn-ghost'>Sign out</button></div>" +
-      "<p class='progress' style='text-align:left;margin:.4rem 0 0'>Enter the weight you used ⬆ then hit “Log it”. A rest timer starts automatically.</p></div>" +
+      "<button id='log-signout' class='btn-ghost'>Sign out</button></div></div>" +
       "<div class='note'><strong>🧍 Body weight</strong><br><div style='display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem;align-items:center'>" +
       "<input id='bw-weight' type='number' step='0.1' min='0' placeholder='⚖ Your weight' style='width:170px'>" +
       "<input id='bw-date' type='date'>" +
@@ -188,12 +346,12 @@ function logHTML() {
       "<p class='progress' style='text-align:left;margin:.4rem 0 0' id='bw-latest'></p></div>" +
       "<table style='margin-top:1rem'><thead><tr><th>Date</th><th>Exercise</th><th>Weight</th><th>Reps</th><th></th></tr></thead><tbody id='log-rows'></tbody></table>" +
       "<h2 class='section'>Body weight trend</h2><canvas id='bw-chart' height='180'></canvas>" +
-      "<h2 class='section'>Strength trend</h2><select id='lift-select'>" + EXERCISES.map(e => "<option>" + e + "</option>").join("") + "</select>" +
+      "<h2 class='section'>Strength trend</h2><select id='lift-select'>" + exOpts.map(e => "<option>" + e + "</option>").join("") + "</select>" +
       "<canvas id='lift-chart' height='180'></canvas>" +
       "<h2 class='section'>Activity calendar (this month)</h2><div class='cal' id='cal'></div>" +
       "<div class='stats' id='stats'></div>" +
       "<h2 class='section'>Weigh-in history</h2><table><thead><tr><th>Date</th><th>Body weight</th><th>Change</th><th></th></tr></thead><tbody id='bw-rows'></tbody></table>" +
-      "<h2 class='section'>Personal bests</h2><table><thead><tr><th>Exercise</th><th>Best weight</th><th>Est. 1RM</th><th>Last used</th></tr></thead><tbody id='log-bests'></tbody></table>" +
+      "<h2 class='section'>Personal bests (all programs)</h2><table><thead><tr><th>Exercise</th><th>Best weight</th><th>Est. 1RM</th><th>Last used</th></tr></thead><tbody id='log-bests'></tbody></table>" +
       "<p class='progress'>Showing <span id='log-user-label'></span>'s log.</p>" +
     "</div></div>";
 }
@@ -202,14 +360,14 @@ function tipsHTML() {
   return "<div class='day' data-panel='tips'>" +
     "<div class='day-head'><h2 style='margin:0'>Tips &amp; Safety</h2><span class='tag'>Read me</span></div>" +
     "<div class='note'><strong>Swing cue:</strong> it's a hinge, not a squat. Snap hips forward, arms are ropes, bell floats to chest height. Never lift with the arms or lower back.</div>" +
-    "<div class='note'><strong>Get-up cue:</strong> go slow and controlled; set the bell down safely if form breaks.</div>" +
+    "<div class='note'><strong>Big lifts cue:</strong> braced core, full range of motion, leave 1-2 reps in the tank on every set except the last.</div>" +
     "<h2 class='section'>Progression</h2><ul>" +
-    "<li>Start with a weight you control for every set with 1-2 reps in reserve (many men start ~35 lb / 16 kg, women ~18 lb / 8 kg for swings; heavier for grinds).</li>" +
-    "<li>When the top of the rep range feels easy, move up one bell size rather than adding many reps.</li>" +
+    "<li>Start with a weight you control for every set with 1-2 reps in reserve.</li>" +
+    "<li>When the top of the rep range feels easy, add a small increment of weight before adding reps.</li>" +
     "<li>Every 4th week, take a lighter deload week before repeating the cycle.</li></ul>" +
     "<h2 class='section'>Recovery</h2><ul>" +
-    "<li>Rest 24-48 hours between sessions (e.g., Mon / Wed / Fri).</li>" +
-    "<li>Eat enough protein (~0.7-1 g per lb bodyweight) and prioritize sleep. See the Nutrition tab.</li>" +
+    "<li>Rest 24-48 hours between sessions for the same muscle groups.</li>" +
+    "<li>Eat enough protein (~0.7-1 g per lb bodyweight) and prioritize sleep. See the Nutrition page.</li>" +
     "<li>Stop if you feel sharp pain in the lower back, shoulders, or wrists.</li></ul>" +
     "</div>";
 }
@@ -222,12 +380,38 @@ function adminHTML() {
     "</div>";
 }
 
-app.innerHTML = dayHTML(1) + dayHTML(2) + dayHTML(3) + logHTML() + tipsHTML() + adminHTML();
-
-/* ---- API ---- */
+/* ============================ STATE ============================ */
+let PROGID = localStorage.getItem("kb-prog") || "kettlebell";
 let TOKEN = localStorage.getItem("kb-token") || "";
 let LOGS = [], BWS = [], NOTES = {}, COMPLETIONS = {};
 let UNITS = "lb";
+
+function rebuild() {
+  const p = PROG();
+  app.innerHTML = chooseHTML() + p.days.map((d, i) => dayHTML(i)).join("") + logHTML() + tipsHTML() + adminHTML();
+  document.getElementById("bw-date").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("lift-select").addEventListener("change", renderCharts);
+  renderNav("choose");
+  applyCompletions();
+  renderHeaderAuth();
+  if (TOKEN) loadData(); else renderLog();
+}
+
+function renderNav(active) {
+  const p = PROG();
+  let html = "<button data-panel='choose'" + (active === "choose" ? " class='active'" : "") + ">🏋️ Programs</button>";
+  p.days.forEach((d, i) => {
+    html += "<button data-panel='" + i + "'" + (active === String(i) ? " class='active'" : "") + ">D" + (i + 1) + " · " + d.name + "</button>";
+  });
+  html += "<button data-panel='log'" + (active === "log" ? " class='active'" : "") + ">My Log</button>";
+  html += "<button data-panel='tips'" + (active === "tips" ? " class='active'" : "") + ">Tips &amp; Safety</button>";
+  if (IS_ADMIN) html += "<button data-panel='admin'" + (active === "admin" ? " class='active'" : "") + ">Admin</button>";
+  html += "<a href='nutrition.html'>🥗 Nutrition</a>";
+  nav.innerHTML = html;
+}
+let IS_ADMIN = false;
+
+/* ============================ API ============================ */
 async function api(action, data) {
   const body = Object.assign({ action: action, token: TOKEN }, data || {});
   const res = await fetch("api.php", {
@@ -238,7 +422,7 @@ async function api(action, data) {
 function u() { return UNITS === "kg" ? { f: 0.453592, label: "kg" } : { f: 1, label: "lb" }; }
 function disp(w) { const c = u(); return Math.round(w * c.f * 10) / 10; }
 
-/* ---- Rest timer ---- */
+/* ============================ REST TIMER ============================ */
 let timerInt = null;
 function beep() {
   try {
@@ -252,6 +436,7 @@ function beep() {
   } catch (e) {}
 }
 function startTimer(sec) {
+  if (!sec) return;
   const bar = document.getElementById("timerbar"), t = document.getElementById("timer-time");
   let left = sec;
   bar.style.display = "flex";
@@ -265,9 +450,10 @@ function startTimer(sec) {
 }
 document.getElementById("timer-stop").addEventListener("click", () => { clearInterval(timerInt); document.getElementById("timerbar").style.display = "none"; });
 
-/* ---- Charts ---- */
+/* ============================ CHARTS ============================ */
 function drawChart(canvasId, points, unitLabel) {
   const c = document.getElementById(canvasId);
+  if (!c) return;
   const ctx = c.getContext("2d");
   const W = c.width = c.clientWidth * 2, H = c.height = 360;
   ctx.clearRect(0, 0, W, H);
@@ -307,22 +493,21 @@ function renderCharts() {
   LOGS.filter(r => r.ex === ex).forEach(r => { if (!perDay[r.date] || r.w > perDay[r.date]) perDay[r.date] = r.w; });
   drawChart("lift-chart", Object.entries(perDay).sort().map(([d, w]) => [d, w * c.f]), c.label);
 }
-document.getElementById("lift-select").addEventListener("change", renderCharts);
 
-/* ---- Calendar & stats ---- */
+/* ============================ CALENDAR & STATS ============================ */
 function renderCalendar() {
   const now = new Date();
   const y = now.getFullYear(), m = now.getMonth();
   const dates = new Set(LOGS.map(r => r.date));
   const el = document.getElementById("cal");
+  if (!el) return;
   let html = ["S", "M", "T", "W", "T", "F", "S"].map(d => "<div style='background:none;color:#7dd3fc;font-weight:700'>" + d + "</div>").join("");
   for (let i = 0; i < new Date(y, m, 1).getDay(); i++) html += "<div style='background:none'></div>";
   const dim = new Date(y, m + 1, 0).getDate();
   const todayISO = new Date().toISOString().slice(0, 10);
   for (let d = 1; d <= dim; d++) {
     const iso = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-    const hit = dates.has(iso);
-    html += "<div class='" + (hit ? "hit " : "") + (iso === todayISO ? "today" : "") + "'>" + d + "</div>";
+    html += "<div class='" + (dates.has(iso) ? "hit " : "") + (iso === todayISO ? "today" : "") + "'>" + d + "</div>";
   }
   el.innerHTML = html;
   const monthStart = y + "-" + String(m + 1).padStart(2, "0") + "-01";
@@ -343,17 +528,17 @@ function renderCalendar() {
     "<div class='stat'><b>" + streak + "</b><span>current streak 🔥</span></div>" +
     "<div class='stat'><b>" + sessionDays + "</b><span>sessions this month</span></div>" +
     "<div class='stat'><b>" + Math.round(volume * c.f) + "</b><span>volume this month (" + c.label + ")</span></div>" +
-    "<div class='stat'><b>" + monthLogs.length + "</b><span>lifts this month</span></div>";
+    "<div class='stat'><b>" + monthLogs.length + "</b><span>sets this month</span></div>";
 }
 
-/* ---- Log rendering ---- */
+/* ============================ LOG RENDERING ============================ */
 function renderBW() {
   const c = u();
   const rows = BWS.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const latest = rows[rows.length - 1];
-  document.getElementById("bw-latest").textContent = latest
-    ? "Latest: " + disp(latest.w) + " " + c.label + " on " + latest.date
-    : "Log your first weigh-in above.";
+  const el = document.getElementById("bw-latest");
+  if (!el) return;
+  el.textContent = latest ? "Latest: " + disp(latest.w) + " " + c.label + " on " + latest.date : "Log your first weigh-in above.";
   const tb = document.getElementById("bw-rows");
   if (!rows.length) { tb.innerHTML = "<tr><td colspan='4' class='rest-cell'>No weigh-ins yet. Log one above.</td></tr>"; return; }
   const rev = rows.slice().reverse();
@@ -368,12 +553,20 @@ function renderBW() {
       "<td><button class='btn-red' data-bwdel='" + r.id + "'>✕</button></td></tr>";
   }).join("");
 }
+function renderHeaderAuth() {
+  const b = document.getElementById("auth-header-btn");
+  if (!b) return;
+  if (TOKEN) { b.textContent = "Log out (" + (localStorage.getItem("kb-name") || "") + ")"; b.classList.add("btn-ghost"); b.classList.remove("btn"); }
+  else { b.textContent = "Log in"; b.classList.add("btn"); b.classList.remove("btn-ghost"); }
+}
 function renderLog() {
   const name = localStorage.getItem("kb-name") || "";
   const authed = !!TOKEN;
   renderHeaderAuth();
-  document.getElementById("log-auth").style.display = authed ? "none" : "";
-  document.getElementById("log-app").style.display = authed ? "" : "none";
+  const auth = document.getElementById("log-auth"), appEl = document.getElementById("log-app");
+  if (!auth) return;
+  auth.style.display = authed ? "none" : "";
+  appEl.style.display = authed ? "" : "none";
   document.getElementById("log-who").textContent = authed ? name : "not signed in";
   document.getElementById("log-user-label").textContent = authed ? name + "'s" : "";
   if (!authed) return;
@@ -385,7 +578,7 @@ function renderLog() {
   tb.innerHTML = LOGS.length ? LOGS.map(r =>
     "<tr><td>" + r.date + "</td><td class='exercise'>" + r.ex + "</td><td>" + disp(r.w) + "</td><td>" + r.reps + "</td>" +
     "<td><button class='btn-red' data-del='" + r.id + "'>✕</button></td></tr>"
-  ).join("") : "<tr><td colspan='5' class='rest-cell'>No entries yet. Add your first lift above.</td></tr>";
+  ).join("") : "<tr><td colspan='5' class='rest-cell'>No entries yet. Log a set from any workout page.</td></tr>";
   const bests = {};
   LOGS.forEach(r => { if (!bests[r.ex] || r.w > bests[r.ex].w) bests[r.ex] = r; });
   const bt = document.getElementById("log-bests");
@@ -395,7 +588,7 @@ function renderLog() {
         const e1 = Math.round(r.w * (1 + reps / 30));
         return "<tr><td class='exercise'>" + ex + "</td><td>" + disp(r.w) + "</td><td>" + disp(e1) + "</td><td class='rest-cell'>" + r.date + "</td></tr>";
       }).join("")
-    : "<tr><td colspan='4' class='rest-cell'>Add entries to see your PRs here.</td></tr>";
+    : "<tr><td colspan='4' class='rest-cell'>Log sets to see your PRs here.</td></tr>";
   renderBW();
   renderCalendar();
   renderCharts();
@@ -406,7 +599,15 @@ async function loadData() {
   if (r.ok) {
     LOGS = r.logs || []; BWS = r.weighins || []; NOTES = r.notes || {}; COMPLETIONS = r.completions || {};
     UNITS = (r.user && r.user.units) || "lb";
-    document.getElementById("admin-btn").style.display = r.user && r.user.is_admin ? "" : "none";
+    IS_ADMIN = !!(r.user && r.user.is_admin);
+    if (r.user && r.user.workout && r.user.workout !== PROGID) {
+      PROGID = r.user.workout;
+      localStorage.setItem("kb-prog", PROGID);
+      rebuild();
+      return;
+    }
+    document.getElementById("admin-btn") && 0;
+    renderNav(document.querySelector(".day.visible") ? document.querySelector(".day.visible").dataset.panel : "choose");
     applyCompletions();
     loadNotes();
     renderLog();
@@ -414,17 +615,17 @@ async function loadData() {
 }
 function applyCompletions() {
   document.querySelectorAll("input[type=checkbox][data-day]").forEach(b => {
-    b.checked = !!COMPLETIONS[b.dataset.day + "-" + b.dataset.row];
+    const key = PROGID + "-" + b.dataset.day + "-" + b.dataset.row;
+    b.checked = !!COMPLETIONS[key];
     b.closest("tr").classList.toggle("done", b.checked);
   });
-  [1, 2, 3].forEach(d => updateProgress(d, false));
+  PROG().days.forEach((d, i) => updateProgress(i, false));
   renderInlineHints();
 }
 function renderInlineHints() {
   const c = u();
   document.querySelectorAll(".inline-last").forEach(el => {
-    const ex = el.dataset.ex;
-    const last = LOGS.find(r => r.ex === ex);
+    const last = LOGS.find(r => r.ex === el.dataset.ex);
     el.textContent = last
       ? "Last: " + disp(last.w) + " " + c.label + (last.reps ? " × " + last.reps : "") + " (" + last.date.slice(5) + ")"
       : "";
@@ -438,7 +639,7 @@ function renderInlineHints() {
 }
 function loadNotes() {
   const today = new Date().toISOString().slice(0, 10);
-  [1, 2, 3].forEach(d => { document.getElementById("note-" + d).value = NOTES[today] || ""; });
+  PROG().days.forEach((d, i) => { const el = document.getElementById("note-" + i); if (el) el.value = NOTES[today] || ""; });
 }
 async function doAuth(action) {
   const email = document.getElementById("log-email").value.trim();
@@ -456,22 +657,36 @@ async function doAuth(action) {
   } else err.textContent = r.error || "Something went wrong. Try again.";
 }
 
-/* ---- Events ---- */
+/* ============================ EVENTS ============================ */
 document.addEventListener("click", e => {
-  if (e.target.id === "log-signup") { doAuth("signup"); }
-  else if (e.target.id === "log-signin") { doAuth("signin"); }
-  else if (e.target.id === "log-signout") {
+  const t = e.target;
+  if (t.id === "log-signup") { doAuth("signup"); }
+  else if (t.id === "log-signin") { doAuth("signin"); }
+  else if (t.id === "auth-header-btn") {
+    if (TOKEN) {
+      api("signout").catch(() => {});
+      TOKEN = ""; LOGS = []; BWS = []; COMPLETIONS = {}; IS_ADMIN = false;
+      localStorage.removeItem("kb-token");
+      renderNav(document.querySelector(".day.visible") ? document.querySelector(".day.visible").dataset.panel : "choose");
+      renderLog();
+      applyCompletions();
+    } else {
+      document.querySelector("nav button[data-panel='log']").click();
+    }
+  }
+  else if (t.id === "log-signout") {
     api("signout").catch(() => {});
-    TOKEN = ""; LOGS = []; BWS = []; COMPLETIONS = {};
+    TOKEN = ""; LOGS = []; BWS = []; COMPLETIONS = {}; IS_ADMIN = false;
     localStorage.removeItem("kb-token");
+    renderNav(document.querySelector(".day.visible") ? document.querySelector(".day.visible").dataset.panel : "choose");
     renderLog();
   }
-  else if (e.target.id === "unit-toggle") {
+  else if (t.id === "unit-toggle") {
     UNITS = UNITS === "kg" ? "lb" : "kg";
     api("setunits", { units: UNITS }).catch(() => {});
     renderLog();
   }
-  else if (e.target.id === "log-add") {
+  else if (t.id === "log-add") {
     const ex = document.getElementById("log-ex").value;
     const c = u();
     const w = parseFloat(document.getElementById("log-weight").value) / c.f;
@@ -481,54 +696,66 @@ document.addEventListener("click", e => {
       if (r.ok) {
         document.getElementById("log-weight").value = "";
         document.getElementById("log-reps").value = "";
-        startTimer(RESTS[ex] || 60);
+        startTimer(60);
         loadData();
       }
     });
   }
-  else if (e.target.id === "bw-add") {
+  else if (t.id === "bw-add") {
     const c = u();
     const w = parseFloat(document.getElementById("bw-weight").value) / c.f;
     const d = document.getElementById("bw-date").value || new Date().toISOString().slice(0, 10);
     if (!w || w <= 0) { alert("Enter your body weight."); return; }
     api("addbw", { w: w, date: d }).then(r => { if (r.ok) { document.getElementById("bw-weight").value = ""; loadData(); } });
   }
-  else if (e.target.dataset.bwdel !== undefined) { api("delbw", { id: parseInt(e.target.dataset.bwdel, 10) }).then(r => { if (r.ok) loadData(); }); }
-  else if (e.target.dataset.del !== undefined) { api("dellog", { id: parseInt(e.target.dataset.del, 10) }).then(r => { if (r.ok) loadData(); }); }
-  else if (e.target.dataset.logset !== undefined) {
-    const ex = e.target.dataset.logset;
+  else if (t.dataset.bwdel !== undefined) { api("delbw", { id: parseInt(t.dataset.bwdel, 10) }).then(r => { if (r.ok) loadData(); }); }
+  else if (t.dataset.del !== undefined) { api("dellog", { id: parseInt(t.dataset.del, 10) }).then(r => { if (r.ok) loadData(); }); }
+  else if (t.dataset.logset !== undefined) {
+    const ex = t.dataset.logset;
     const c = u();
-    const row = e.target.closest("tr");
+    const row = t.closest("tr");
     const wEl = row.querySelector(".in-w"), rEl = row.querySelector(".in-r");
     const w = parseFloat(wEl.value) / c.f;
     const reps = parseInt(rEl.value, 10) || "";
     if (!w || w <= 0) { alert("Enter the weight you used (next to the exercise)."); return; }
-    if (!TOKEN) { alert("Sign in on the My Log tab to save your sets."); return; }
+    if (!TOKEN) { alert("Sign in (top right) to save your sets."); return; }
     api("addlog", { ex: ex, w: w, reps: reps }).then(r => {
       if (r.ok) {
-        const msg = document.getElementById("inline-msg-" + e.target.closest(".day").dataset.panel);
-        msg.textContent = "✅ " + ex + " logged: " + disp(w) + " " + c.label + (reps ? " × " + reps : "") + ". Rest timer started.";
-        setTimeout(() => msg.textContent = "", 4000);
+        const msg = document.getElementById("inline-msg-" + t.closest(".day").dataset.panel);
+        if (msg) {
+          msg.textContent = "✅ " + ex + " logged: " + disp(w) + " " + c.label + (reps ? " × " + reps : "") + ".";
+          setTimeout(() => msg.textContent = "", 4000);
+        }
         rEl.value = "";
-        startTimer(RESTS[ex] || 60);
+        startTimer(parseInt(t.dataset.rest, 10) || 60);
         loadData();
       }
     });
   }
-  else if (e.target.dataset.savenote !== undefined) {
-    const d = e.target.dataset.savenote;
+  else if (t.dataset.savenote !== undefined) {
+    const d = t.dataset.savenote;
     const text = document.getElementById("note-" + d).value;
     api("savenote", { note: text }).then(r => {
-      document.getElementById("note-saved-" + d).textContent = r.ok ? "Saved ✓" : "Sign in to save";
-      setTimeout(() => document.getElementById("note-saved-" + d).textContent = "", 2500);
+      const el = document.getElementById("note-saved-" + d);
+      el.textContent = r.ok ? "Saved ✓" : "Sign in to save";
+      setTimeout(() => el.textContent = "", 2500);
     });
+  }
+  else if (t.dataset.chooseprog !== undefined) {
+    PROGID = t.dataset.chooseprog;
+    localStorage.setItem("kb-prog", PROGID);
+    if (TOKEN) api("setworkout", { workout: PROGID }).catch(() => {});
+    rebuild();
+    document.querySelector(".day[data-panel='0']").classList.add("visible");
+    renderNav("0");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 });
 
 document.addEventListener("change", e => {
   if (e.target.matches("input[type=checkbox][data-day]")) {
     updateProgress(e.target.dataset.day, true);
-    if (TOKEN) api("setcheck", { day: e.target.dataset.day, idx: e.target.dataset.row, checked: e.target.checked ? 1 : 0 }).catch(() => {});
+    if (TOKEN) api("setcheck", { prog: PROGID, day: e.target.dataset.day, idx: e.target.dataset.row, checked: e.target.checked ? 1 : 0 }).catch(() => {});
   }
 });
 
@@ -540,52 +767,29 @@ function updateProgress(day, persist) {
   boxes.forEach(b => b.closest("tr").classList.toggle("done", b.checked));
 }
 
-/* ---- Admin ---- */
 async function loadAdmin() {
   const r = await api("adminstats");
   if (!r.ok) return;
   document.getElementById("admin-stats").innerHTML =
     "<div class='stat'><b>" + r.users + "</b><span>registered users</span></div>" +
-    "<div class='stat'><b>" + r.lifts + "</b><span>total lifts logged</span></div>" +
+    "<div class='stat'><b>" + r.lifts + "</b><span>total sets logged</span></div>" +
     "<div class='stat'><b>" + r.weighins + "</b><span>total weigh-ins</span></div>";
   document.getElementById("admin-users").innerHTML = r.list.map(u =>
     "<tr><td class='exercise'>" + u.name + "</td><td>" + u.email + "</td><td class='rest-cell'>" + u.created + "</td><td>" + u.lifts + "</td><td class='rest-cell'>" + u.last + "</td></tr>"
   ).join("");
 }
 
-function renderHeaderAuth() {
-  const b = document.getElementById("auth-header-btn");
-  if (TOKEN) { b.textContent = "Log out (" + (localStorage.getItem("kb-name") || "") + ")"; b.classList.add("btn-ghost"); b.classList.remove("btn"); }
-  else { b.textContent = "Log in"; b.classList.add("btn"); b.classList.remove("btn-ghost"); }
-}
-document.getElementById("auth-header-btn").addEventListener("click", async () => {
-  if (TOKEN) {
-    api("signout").catch(() => {});
-    TOKEN = ""; LOGS = []; BWS = []; COMPLETIONS = {};
-    localStorage.removeItem("kb-token");
-    renderLog();
-    renderHeaderAuth();
-  } else {
-    document.querySelector("nav button[data-day='log']").click();
-  }
+nav.addEventListener("click", e => {
+  if (!e.target.matches("button")) return;
+  const panel = e.target.dataset.panel;
+  document.querySelectorAll(".day").forEach(p => p.classList.toggle("visible", p.dataset.panel === panel));
+  renderNav(panel);
+  if (panel === "admin") loadAdmin();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
-const buttons = document.querySelectorAll("nav button");
-buttons.forEach(btn => {
-  btn.addEventListener("click", () => {
-    buttons.forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    const day = btn.dataset.day;
-    document.querySelectorAll(".day").forEach(p => p.classList.toggle("visible", p.dataset.panel === day));
-    if (day === "admin") loadAdmin();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-});
-
-document.querySelector(".day[data-panel='1']").classList.add("visible");
-document.getElementById("bw-date").value = new Date().toISOString().slice(0, 10);
-renderHeaderAuth();
-if (TOKEN) loadData(); else renderLog();
+rebuild();
+document.querySelector(".day[data-panel='0']") && document.querySelector(".day[data-panel='0']").classList.add("visible");
 </script>
 </body>
 </html>
