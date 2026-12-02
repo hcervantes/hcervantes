@@ -123,6 +123,7 @@ V.jumpsquat = V["jump squat"];
 const PROGRAMS = [
 {
   id: "kettlebell", name: "3-Day Kettlebell Strength", tag: "Kettlebell · 3 days/wk", weeks: 4,
+  source: "", sourceUrl: "",
   blurb: "The original plan on this site: three full-body sessions built around the swing, goblet squat, and get-up. Minimal equipment, maximum bang for your buck.",
   nutrition: "Eat roughly 0.7-1 g protein per lb bodyweight and keep calories at maintenance or slightly below. See the Nutrition page for a full week of high-protein meals.",
   days: [
@@ -137,6 +138,7 @@ const PROGRAMS = [
 },
 {
   id: "fatburner8", name: "8-Week Fat Burner", tag: "Fat loss · 4 days/wk", weeks: 8,
+  source: "The Fat Incinerator: 8 Week Fat Burning Workout", sourceUrl: "https://www.muscleandstrength.com/workouts/8-week-fat-incinerator-workout",
   blurb: "Alternates two full-body strength days with two conditioning days so you keep muscle while burning fat. Weights stay moderate, pace stays honest.",
   nutrition: "Aim for a 300-500 calorie daily deficit with high protein (0.8-1 g per lb). Keep 80% of food whole and unprocessed; save treats for the weekend.",
   days: [
@@ -153,6 +155,7 @@ const PROGRAMS = [
 },
 {
   id: "summer12", name: "12-Week Summer Shred", tag: "Fat loss · 5 days/wk", weeks: 12,
+  source: "Summer Burn: 12 Week Fat Melting Workout", sourceUrl: "https://www.muscleandstrength.com/workouts/summer-burn-12-week-fat-melting-workout",
   blurb: "A classic five-day split: each muscle group gets its own day, and the week closes with a hard conditioning session. Built for people who already train and want to tighten up.",
   nutrition: "Weeks 1-4: 500-calorie deficit. Weeks 5-8: 300-calorie deficit. Weeks 9-12: deficit plus a carb-cycling refeed on training days. Protein at 1 g per lb throughout.",
   days: [
@@ -171,6 +174,7 @@ const PROGRAMS = [
 },
 {
   id: "destroyer12", name: "12-Week Fat Destroyer", tag: "Fat loss · 4 days/wk", weeks: 12,
+  source: "12 Week Fat Destroyer: Complete Fat Loss Workout & Diet Program", sourceUrl: "https://www.muscleandstrength.com/workouts/12-week-fat-destroyer",
   blurb: "Full-body strength days paired with metabolic finishers. The rep ranges drop over the 12 weeks as the finishers get longer: a simple, brutal progression.",
   nutrition: "Protein-first plate at every meal (palm of protein, fist of veg, cupped hand of carbs). No liquid calories except protein shakes and black coffee.",
   days: [
@@ -186,6 +190,7 @@ const PROGRAMS = [
 },
 {
   id: "hiet8", name: "8-Week HIET", tag: "Intervals · 4 days/wk", weeks: 8,
+  source: "Get Ripped in 8 Weeks! HIET Fat Loss Workout & Nutrition Program", sourceUrl: "https://www.muscleandstrength.com/workouts/8-week-hiet-training",
   blurb: "High-Intensity Endurance Training: three-exercise strength blocks done on a running clock, four days a week. Sessions are short (under 45 min) but you earn the brevity.",
   nutrition: "Fuel the intervals: carbs around training, protein at 0.8 g per lb, and a small post-workout meal within two hours of finishing.",
   days: [
@@ -204,6 +209,7 @@ const PROGRAMS = [
 },
 {
   id: "spring8", name: "8-Week Spring Shred", tag: "Fat loss · 4 days/wk", weeks: 8,
+  source: "Spring Shred: 8 Week Fat Loss Workout Plan", sourceUrl: "https://www.muscleandstrength.com/workouts/8-week-spring-shred-program",
   blurb: "Two upper, two lower days with conditioning sprinkled in, designed to get you out of winter mode. Volume starts moderate and climbs each week.",
   nutrition: "Track protein and calories for the first two weeks to calibrate, then repeat the meal structure that works. Hydration goal: half your bodyweight in oz of water.",
   days: [
@@ -219,6 +225,7 @@ const PROGRAMS = [
 },
 {
   id: "bro5", name: "Classic 5-Day Muscle Split", tag: "Muscle · 5 days/wk", weeks: 12,
+  source: "Classic 5 Day Bro Split Workout Routine", sourceUrl: "https://www.drworkout.fitness/classic-5-day-bro-split-workout-routine/",
   blurb: "One muscle group per day, straight sets, progressive overload. The old-school way to add size when you can be in the gym five days a week.",
   nutrition: "Eat at a 200-300 calorie surplus with 0.8-1 g protein per lb. Add carbs on training days; keep rest days lighter.",
   days: [
@@ -236,6 +243,7 @@ const PROGRAMS = [
 },
 {
   id: "cardiostrength", name: "Cardio + Strength for Fat Loss", tag: "Beginner friendly · 4 days/wk", weeks: 8,
+  source: "Cardio and Strength Training Program for Weight Loss", sourceUrl: "https://www.drworkout.fitness/cardio-and-strength-training-program/",
   blurb: "Alternating strength and cardio days built for beginners: simple machines and dumbbells first, then intervals as fitness improves.",
   nutrition: "Start with the hand method: palm of protein, fist of vegetables, cupped hand of carbs per meal. Adjust down if weight stalls for two weeks.",
   days: [
@@ -251,6 +259,7 @@ const PROGRAMS = [
 },
 {
   id: "coreburn", name: "Core, Strength & Fat Burn", tag: "Hybrid · 3 days/wk", weeks: 6,
+  source: "Core, Strength And Fat Burn Workout", sourceUrl: "https://www.muscleandstrength.com/workouts/core-strength-fat-burn-workout",
   blurb: "Three total-body days that sandwich strength work between core circuits. A good pick when you want visible abs work and general conditioning in one short session.",
   nutrition: "Abs are built in the kitchen: keep calories 300 below maintenance, protein high, alcohol low, and sleep 7+ hours.",
   days: [
@@ -275,6 +284,7 @@ function chooseHTML() {
     "<div class='prog-card" + (p.id === PROGID ? " current" : "") + "'>" +
     "<div class='day-head' style='margin:0'><h3>" + p.name + (p.id === PROGID ? "  <span class='tag'>Active</span>" : "") + "</h3><span class='tag'>" + p.tag + "</span></div>" +
     "<div class='blurb'>" + p.blurb + "</div>" +
+    (p.source ? "<div class='rest-cell' style='font-size:.78rem'>Plan inspired by &ldquo;<a href='" + p.sourceUrl + "' target='_blank' rel='noopener' style='color:#7dd3fc'>" + p.source + "</a>&rdquo; (original program © its publisher; this is our own adaptation of its structure and style).</div>" : "<div class='rest-cell' style='font-size:.78rem'>Original plan created for hcervantes.com.</div>") +
     "<div class='prog-days'><b>" + p.weeks + " weeks · " + p.days.length + " days/week:</b> " + p.days.map(d => d.name).join(" · ") + "</div>" +
     "<details><summary>Exercises &amp; nutrition</summary><div class='inner'>" +
     "<ul>" + p.days.map(d => "<li><b>" + d.name + ":</b> " + d.ex.map(e => canon(e[0])).join(", ") + "</li>").join("") + "</ul>" +
