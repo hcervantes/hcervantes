@@ -72,6 +72,7 @@
   <h1>🏋️ Workout Planner</h1>
   <p>Browse programs, follow the plan day by day, and log every set right next to the exercise.</p>
   <button id="auth-header-btn" class="btn" style="margin-top:1rem">Log in</button>
+  <p style="margin:1rem auto 0;max-width:640px;font-size:.9rem;color:#e2e8f0;background:#164e6399;border:1px solid #0ea5e9;border-radius:10px;padding:.6rem .9rem">💡 Don't see your favorite workout? <a href="mailto:contact@hcervantes.com?subject=Add%20a%20workout%20to%20Workout%20Planner" style="color:#7dd3fc">Email it to contact@hcervantes.com</a> and we'll add it for you, free!</p>
 </header>
 <nav id="nav"></nav>
 <main id="app"></main>
@@ -385,7 +386,8 @@ function adminHTML() {
   return "<div class='day' data-panel='admin'>" +
     "<div class='day-head'><h2 style='margin:0'>Admin</h2><span class='tag'>site owner</span></div>" +
     "<div class='stats' id='admin-stats'></div>" +
-    "<h2 class='section'>Users</h2><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Lifts</th><th>Last activity</th></tr></thead><tbody id='admin-users'></tbody></table>" +
+    "<h2 class='section'>Visits, last 14 days</h2><table><thead><tr><th>Date</th><th>Visits</th><th>Unique visitors</th></tr></thead><tbody id='admin-visits'></tbody></table>" +
+    "<h2 class='section'>Members</h2><div style='overflow-x:auto'><table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Status</th><th>Last login</th><th>Visits 7d</th><th>Visits 30d</th><th>Lifts</th><th>Last lift</th></tr></thead><tbody id='admin-users'></tbody></table></div>" +
     "</div>";
 }
 
@@ -776,15 +778,28 @@ function updateProgress(day, persist) {
   boxes.forEach(b => b.closest("tr").classList.toggle("done", b.checked));
 }
 
+function daysSince(d) { return Math.floor((Date.now() - new Date(d + "T12:00:00Z").getTime()) / 86400000); }
 async function loadAdmin() {
   const r = await api("adminstats");
   if (!r.ok) return;
+  const status = u => !u.lastseen ? "Never visited" : (daysSince(u.lastseen) <= 7 ? "🟢 Active" : daysSince(u.lastseen) <= 30 ? "🟡 Recent" : "⚪ Inactive");
   document.getElementById("admin-stats").innerHTML =
-    "<div class='stat'><b>" + r.users + "</b><span>registered users</span></div>" +
+    "<div class='stat'><b>" + r.users + "</b><span>members</span></div>" +
+    "<div class='stat'><b>" + r.active + "</b><span>active members (30d)</span></div>" +
+    "<div class='stat'><b>" + r.signupsMonth + "</b><span>new members (30d)</span></div>" +
+    "<div class='stat'><b>" + r.visitsToday + "</b><span>visits today</span></div>" +
+    "<div class='stat'><b>" + r.visitsWeek + "</b><span>visits (7d)</span></div>" +
+    "<div class='stat'><b>" + r.visitsMonth + "</b><span>visits (30d)</span></div>" +
+    "<div class='stat'><b>" + r.uniqueWeek + "</b><span>unique visitors (7d)</span></div>" +
+    "<div class='stat'><b>" + r.uniqueMonth + "</b><span>unique visitors (30d)</span></div>" +
     "<div class='stat'><b>" + r.lifts + "</b><span>total sets logged</span></div>" +
     "<div class='stat'><b>" + r.weighins + "</b><span>total weigh-ins</span></div>";
+  const vt = document.getElementById("admin-visits");
+  vt.innerHTML = (r.visits && r.visits.length ? r.visits.map(v =>
+    "<tr><td>" + v.visit_date + "</td><td>" + v.n + "</td><td>" + v.uniq + "</td></tr>").join("")
+    : "<tr><td colspan='3' class='rest-cell'>No visits recorded yet.</td></tr>");
   document.getElementById("admin-users").innerHTML = r.list.map(u =>
-    "<tr><td class='exercise'>" + u.name + "</td><td>" + u.email + "</td><td class='rest-cell'>" + u.created + "</td><td>" + u.lifts + "</td><td class='rest-cell'>" + u.last + "</td></tr>"
+    "<tr><td class='exercise'>" + u.name + "</td><td>" + u.email + "</td><td class='rest-cell'>" + u.created + "</td><td>" + status(u) + "</td><td class='rest-cell'>" + (u.lastlogin || "—") + "</td><td>" + u.visits7 + "</td><td>" + u.visits30 + "</td><td>" + u.lifts + "</td><td class='rest-cell'>" + u.last + "</td></tr>"
   ).join("");
 }
 
@@ -799,6 +814,14 @@ nav.addEventListener("click", e => {
 
 rebuild();
 document.querySelector(".day[data-panel='0']") && document.querySelector(".day[data-panel='0']").classList.add("visible");
+(function trackVisit() {
+  try {
+    let a = localStorage.getItem("kb-anon");
+    if (!a) { a = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("kb-anon", a); }
+    fetch("api.php", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "trackvisit", anon: a, page: "index", token: TOKEN }) }).catch(function() {});
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>

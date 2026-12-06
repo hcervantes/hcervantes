@@ -58,6 +58,20 @@ function ensure_schema() {
     token VARCHAR(64) PRIMARY KEY, user_id INT NOT NULL, expires DATETIME NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (user_id)
   ) ENGINE=InnoDB");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS kb_users (
+    id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL UNIQUE, name VARCHAR(100) NOT NULL,
+    pass_hash VARCHAR(255) NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  ) ENGINE=InnoDB");
+  $pdo->exec("CREATE TABLE IF NOT EXISTS kb_visits (
+    id INT AUTO_INCREMENT PRIMARY KEY, user_id INT NULL, anon_id VARCHAR(64) NOT NULL DEFAULT '',
+    page VARCHAR(50) NOT NULL DEFAULT 'index', visit_date DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX (visit_date), INDEX (user_id), INDEX (anon_id)
+  ) ENGINE=InnoDB");
+  $cols = $pdo->query("SHOW COLUMNS FROM kb_users LIKE 'last_login'")->fetch();
+  if (!$cols) $pdo->exec("ALTER TABLE kb_users ADD last_login DATETIME NULL");
+  $cols = $pdo->query("SHOW COLUMNS FROM kb_users LIKE 'last_seen'")->fetch();
+  if (!$cols) $pdo->exec("ALTER TABLE kb_users ADD last_seen DATETIME NULL");
   $cols = $pdo->query("SHOW COLUMNS FROM kb_users LIKE 'units'")->fetch();
   if (!$cols) $pdo->exec("ALTER TABLE kb_users ADD units VARCHAR(2) NOT NULL DEFAULT 'lb'");
   $cols = $pdo->query("SHOW COLUMNS FROM kb_users LIKE 'is_admin'")->fetch();
@@ -131,7 +145,10 @@ try {
     $st->execute([$email, $name, password_hash($password, PASSWORD_DEFAULT), $isAdmin]);
     $t = bin2hex(random_bytes(32));
     $st = db()->prepare('INSERT INTO kb_tokens (token, user_id) VALUES (?, ?)');
-    $st->execute([$t, db()->lastInsertId()]);
+    $uid = db()->lastInsertId();
+    $st->execute([$t, $uid]);
+    $st = db()->prepare('UPDATE kb_users SET last_login = NOW(), last_seen = NOW() WHERE id = ?');
+    $st->execute([$uid]);
     out(['ok' => true, 'token' => $t, 'name' => $name]);
   }
 
@@ -146,6 +163,8 @@ try {
     $t = bin2hex(random_bytes(32));
     $st = db()->prepare('INSERT INTO kb_tokens (token, user_id) VALUES (?, ?)');
     $st->execute([$t, $u['id']]);
+    $st = db()->prepare('UPDATE kb_users SET last_login = NOW(), last_seen = NOW() WHERE id = ?');
+    $st->execute([$u['id']]);
     out(['ok' => true, 'token' => $t, 'name' => $u['name']]);
   }
 
@@ -153,6 +172,22 @@ try {
     if ($token !== '') {
       $st = db()->prepare('DELETE FROM kb_tokens WHERE token = ?');
       $st->execute([$token]);
+    }
+    out(['ok' => true]);
+  }
+
+  if ($action === 'trackvisit') {
+    ensure_schema();
+    $anon = isset($in['anon']) ? preg_replace('/[^a-z0-9]/', '', strtolower((string)$in['anon'])) : '';
+    if (strlen($anon) > 32) $anon = substr($anon, 0, 32);
+    $page = isset($in['page']) && preg_match('/^[a-z0-9-]{1,50}$/', (string)$in['page']) ? $in['page'] : 'index';
+    $uid = null;
+    if ($token !== '') { $u = user_from_token($token); if ($u) $uid = $u['id']; }
+    $st = db()->prepare('INSERT INTO kb_visits (user_id, anon_id, page, visit_date) VALUES (?, ?, ?, CURDATE())');
+    $st->execute([$uid, $anon, $page]);
+    if ($uid) {
+      $st = db()->prepare('UPDATE kb_users SET last_seen = NOW() WHERE id = ?');
+      $st->execute([$uid]);
     }
     out(['ok' => true]);
   }
@@ -244,14 +279,31 @@ try {
 
   if ($action === 'adminstats') {
     if (empty($user['is_admin'])) fail('Admins only.', 403);
-    $users = (int)db()->query('SELECT COUNT(*) FROM kb_users')->fetchColumn();
-    $lifts = (int)db()->query('SELECT COUNT(*) FROM kb_lifts')->fetchColumn();
-    $weighins = (int)db()->query('SELECT COUNT(*) FROM kb_weighins')->fetchColumn();
+    $q = function($sql) { return db()->query($sql)->fetchColumn(); };
+    $uniqExpr = 'COUNT(DISTINCT COALESCE(NULLIF(anon_id, \'\'), CONCAT(\'u\', user_id)))';
+    $users = (int)$q('SELECT COUNT(*) FROM kb_users');
+    $active = (int)$q('SELECT COUNT(*) FROM kb_users WHERE last_seen >= DATE_SUB(NOW(), INTERVAL 30 DAY)');
+    $lifts = (int)$q('SELECT COUNT(*) FROM kb_lifts');
+    $weighins = (int)$q('SELECT COUNT(*) FROM kb_weighins');
+    $visitsToday = (int)$q('SELECT COUNT(*) FROM kb_visits WHERE visit_date = CURDATE()');
+    $visitsWeek = (int)$q('SELECT COUNT(*) FROM kb_visits WHERE visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+    $visitsMonth = (int)$q('SELECT COUNT(*) FROM kb_visits WHERE visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)');
+    $uniqueWeek = (int)$q('SELECT ' . $uniqExpr . ' FROM kb_visits WHERE visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)');
+    $uniqueMonth = (int)$q('SELECT ' . $uniqExpr . ' FROM kb_visits WHERE visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)');
+    $signupsMonth = (int)$q('SELECT COUNT(*) FROM kb_users WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)');
+    $st = db()->query('SELECT visit_date, COUNT(*) AS n, ' . $uniqExpr . ' AS uniq FROM kb_visits WHERE visit_date >= DATE_SUB(CURDATE(), INTERVAL 14 DAY) GROUP BY visit_date ORDER BY visit_date DESC');
+    $visits = $st->fetchAll();
     $st = db()->query('SELECT u.name, u.email, DATE(u.created_at) AS created,
+      DATE(u.last_login) AS lastlogin, DATE(u.last_seen) AS lastseen,
+      (SELECT COUNT(*) FROM kb_visits v WHERE v.user_id = u.id AND v.visit_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)) AS visits7,
+      (SELECT COUNT(*) FROM kb_visits v WHERE v.user_id = u.id AND v.visit_date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)) AS visits30,
       (SELECT COUNT(*) FROM kb_lifts l WHERE l.user_id = u.id) AS lifts,
       COALESCE((SELECT DATE(MAX(l.log_date)) FROM kb_lifts l WHERE l.user_id = u.id), \'never\') AS last
       FROM kb_users u ORDER BY u.created_at DESC');
-    out(['ok' => true, 'users' => $users, 'lifts' => $lifts, 'weighins' => $weighins, 'list' => $st->fetchAll()]);
+    out(['ok' => true, 'users' => $users, 'active' => $active, 'lifts' => $lifts, 'weighins' => $weighins,
+      'visitsToday' => $visitsToday, 'visitsWeek' => $visitsWeek, 'visitsMonth' => $visitsMonth,
+      'uniqueWeek' => $uniqueWeek, 'uniqueMonth' => $uniqueMonth, 'signupsMonth' => $signupsMonth,
+      'visits' => $visits, 'list' => $st->fetchAll()]);
   }
 
   fail('Unknown action.');
