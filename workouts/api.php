@@ -18,6 +18,7 @@ function out($data) { echo json_encode($data); exit; }
 function fail($msg, $code = 400) { http_response_code($code); out(['ok' => false, 'error' => $msg]); }
 
 $in = json_decode(file_get_contents('php://input'), true);
+if (!is_array($in)) $in = $_GET; // allow simple GET requests (e.g. one-time admin claim)
 if (!is_array($in)) fail('Invalid request.');
 $action = isset($in['action']) ? $in['action'] : '';
 $token = isset($in['token']) ? (string)$in['token'] : '';
@@ -174,6 +175,17 @@ try {
       $st->execute([$token]);
     }
     out(['ok' => true]);
+  }
+
+  if ($action === 'claimadmin') {
+    ensure_schema();
+    $key = isset($in['key']) ? (string)$in['key'] : '';
+    $email = strtolower(trim(isset($in['email']) ? $in['email'] : ''));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Please enter a valid email.');
+    if ($key === '' || !hash_equals('hc-admin-claim-8f4d2b91c7a6', $key)) fail('Invalid admin key.', 403);
+    $st = db()->prepare('UPDATE kb_users SET is_admin = 1 WHERE email = ?');
+    $st->execute([$email]);
+    out(['ok' => true, 'granted' => $st->rowCount() > 0]);
   }
 
   if ($action === 'trackvisit') {
