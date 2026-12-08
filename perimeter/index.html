@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Perimeter Calculator | hcervantes.com</title>
+<style>
+  body { font-family: Georgia, serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1f3a5f; background: #fbfcfe; }
+  h1, h2 { border-bottom: 2px solid #1f3a5f; padding-bottom: .3rem; }
+  .card { background: #f5f8ff; border: 1px solid #cdd9ec; border-radius: 8px; padding: 1rem 1.5rem; margin: 1rem 0; }
+  input { width: 5.5rem; padding: .3rem; font: inherit; }
+  button { font: inherit; padding: .4rem 1rem; cursor: pointer; background: #1f3a5f; color: #fff; border: none; border-radius: 5px; }
+  pre { background: #102540; color: #d6e4ff; padding: .8rem 1rem; border-radius: 6px; overflow-x: auto; }
+  .figure { text-align: center; margin: 1rem 0; }
+  .figure svg { max-width: 100%; height: auto; border: 1px solid #cdd9ec; background: #fff; border-radius: 6px; }
+  caption { display: block; font-style: italic; font-size: .9rem; margin-top: .3rem; }
+  .note { font-size: .85rem; color: #555; }
+  footer { font-size: .85rem; color: #555; margin-top: 2rem; }
+  a { color: #1f3a5f; }
+</style>
+</head>
+<body>
+<h1>Room Perimeter Calculator</h1>
+<p><em>Assignment 7 &mdash; CSC8110, National University. Given a room's width and area, compute its perimeter two ways: by mathematical equations (Solution 1, browser JavaScript) and by diagrammatic representation (Solution 2, Node.js server).</em></p>
+
+<div class="card">
+  <label>Width (feet): <input id="width" type="number" value="8" step="0.01" min="0.01"></label>
+  <label>Area (sq feet): <input id="area" type="number" value="80" step="0.01" min="0.01"></label>
+  <button onclick="runBoth()">Compute</button>
+</div>
+
+<h2>Solution 1: Mathematical Equations (client-side JavaScript)</h2>
+<div class="card">
+  <p>The unknown length is isolated from the area equation, then substituted into the perimeter formula. Implemented as two pure functions.</p>
+  <pre id="solution1"></pre>
+</div>
+
+<h2>Solution 2: Diagrammatic Representation (Node.js server)</h2>
+<div class="card">
+  <p>The server draws the room as a labeled diagram, equates the diagram's area expression to the given area, then walks the drawn boundary side by side.</p>
+  <div class="figure" id="diagram"></div>
+  <pre id="solution2"></pre>
+  <p class="note" id="s2note"></p>
+</div>
+
+<footer>
+  <p>Solution 1 runs entirely in your browser as pure functions. Solution 2 is computed by the Node.js server at <code>api/diagram</code>, which returns the generated SVG diagram and boundary walk. If the Node server is not running (static hosting), Solution 2 falls back to the identical diagram-based computation in the browser.</p>
+  <p><a href="../index.html">&larr; Back to hcervantes.com</a></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
