@@ -315,10 +315,9 @@ function dayHTML(n) {
   ).join("");
   return "<div class='day' data-panel='" + n + "'>" +
     "<div class='day-head'><h2 style='margin:0'>" + d.name + "</h2><span class='tag'>" + p.name + " · Week " + p.weeks + "</span></div>" +
-    "<div style='margin-bottom:.8rem'><button class='btn-ghost' data-checkall='" + n + "' id='checkall-" + n + "' style='font-size:.82rem;padding:.4rem 1rem'>Check all</button> <span class='rest-cell' style='font-size:.8rem'>tick everything when you start, untick to reset</span></div>" +
     "<div class='note'><strong>Warm-up:</strong> " + d.warmup + "</div>" +
     (d.note ? "<div class='note'>" + d.note + "</div>" : "") +
-    "<table><thead><tr><th></th><th>Exercise</th><th>Demo</th><th>Sets</th><th>Rest</th><th>Weight</th><th>Reps done</th><th></th></tr></thead><tbody>" + rows + "</tbody></table>" +
+    "<table><thead><tr><th class='checkbox-cell'><input type='checkbox' data-checkall='" + n + "' title='Check all / uncheck all'></th><th>Exercise</th><th>Demo</th><th>Sets</th><th>Rest</th><th>Weight</th><th>Reps done</th><th></th></tr></thead><tbody>" + rows + "</tbody></table>" +
     "<p class='progress' data-progress='" + n + "'></p>" +
     "<p class='progress' id='inline-msg-" + n + "'></p>" +
     "<div class='note'><label for='note-" + n + "'><strong>📝 Session notes</strong></label>" +
@@ -629,14 +628,7 @@ function applyCompletions() {
     b.checked = !!COMPLETIONS[key];
     b.closest("tr").classList.toggle("done", b.checked);
   });
-  PROG().days.forEach((d, i) => {
-    updateProgress(i, false);
-    const btn = document.getElementById("checkall-" + i);
-    if (btn) {
-      const boxes = Array.from(document.querySelectorAll("input[data-day='" + i + "']"));
-      btn.textContent = boxes.every(b => b.checked) ? "Uncheck all" : "Check all";
-    }
-  });
+  PROG().days.forEach((d, i) => updateProgress(i, false));
   renderInlineHints();
 }
 function renderInlineHints() {
@@ -727,18 +719,6 @@ document.addEventListener("click", e => {
   }
   else if (t.dataset.bwdel !== undefined) { api("delbw", { id: parseInt(t.dataset.bwdel, 10) }).then(r => { if (r.ok) loadData(); }); }
   else if (t.dataset.del !== undefined) { api("dellog", { id: parseInt(t.dataset.del, 10) }).then(r => { if (r.ok) loadData(); }); }
-  else if (t.dataset.checkall !== undefined) {
-    const day = t.dataset.checkall;
-    const boxes = Array.from(document.querySelectorAll("input[data-day='" + day + "']"));
-    const target = !boxes.every(b => b.checked);
-    boxes.forEach(b => {
-      b.checked = target;
-      b.closest("tr").classList.toggle("done", target);
-      if (TOKEN) api("setcheck", { prog: PROGID, day: b.dataset.day, idx: b.dataset.row, checked: target ? 1 : 0 }).catch(() => {});
-    });
-    t.textContent = target ? "Uncheck all" : "Check all";
-    updateProgress(day, false);
-  }
   else if (t.dataset.logset !== undefined) {
     const ex = t.dataset.logset;
     const c = u();
@@ -782,6 +762,16 @@ document.addEventListener("click", e => {
 });
 
 document.addEventListener("change", e => {
+  if (e.target.matches("input[data-checkall]")) {
+    const day = e.target.dataset.checkall;
+    document.querySelectorAll("input[data-day='" + day + "']").forEach(b => {
+      b.checked = e.target.checked;
+      b.closest("tr").classList.toggle("done", e.target.checked);
+      if (TOKEN) api("setcheck", { prog: PROGID, day: b.dataset.day, idx: b.dataset.row, checked: e.target.checked ? 1 : 0 }).catch(() => {});
+    });
+    updateProgress(day, false);
+    return;
+  }
   if (e.target.matches("input[type=checkbox][data-day]")) {
     updateProgress(e.target.dataset.day, true);
     if (TOKEN) api("setcheck", { prog: PROGID, day: e.target.dataset.day, idx: e.target.dataset.row, checked: e.target.checked ? 1 : 0 }).catch(() => {});
@@ -794,6 +784,11 @@ function updateProgress(day, persist) {
   const p = document.querySelector("[data-progress='" + day + "']");
   if (p) p.textContent = done + " / " + boxes.length + " exercises completed";
   boxes.forEach(b => b.closest("tr").classList.toggle("done", b.checked));
+  const master = document.querySelector("input[data-checkall='" + day + "']");
+  if (master) {
+    master.checked = boxes.length > 0 && done === boxes.length;
+    master.indeterminate = done > 0 && done < boxes.length;
+  }
 }
 
 async function loadAdmin() {
